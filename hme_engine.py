@@ -103,6 +103,12 @@ def evaluate_observation(
       unobservable_markers = []
       contradictions = []
 
+      var_markers = var.get("markers", [])
+      characteristic_markers = [
+          m for m in var_markers if m.get("diagnostic_value") == "characteristic"
+      ]
+      confirmed_characteristic_count = 0
+
       # 1. Проверка противоречащих маркеров
       for cm in var.get("contradicting_markers", []):
         m_id = cm["marker_id"]
@@ -110,7 +116,7 @@ def evaluate_observation(
           contradictions.append(cm["reason"])
 
       # 2. Проверка диагностических маркеров с учётом 4 состояний
-      for m in var.get("markers", []):
+      for m in var_markers:
         m_id = m["marker_id"]
         state = obs_markers.get(m_id, "not_detected")
         weight = {"characteristic": 3.0, "supporting": 1.5}.get(
@@ -120,6 +126,8 @@ def evaluate_observation(
         if state == "present":
           score += weight
           matched_evidence.append(f"Маркер подтверждён: {m['name']} (+{weight})")
+          if m.get("diagnostic_value") == "characteristic":
+            confirmed_characteristic_count += 1
         elif state == "absent":
           if m["diagnostic_value"] == "characteristic":
             contradictions.append(
@@ -138,6 +146,12 @@ def evaluate_observation(
             score -= 0.5
         elif state in ("unobservable", "not_detected"):
           unobservable_markers.append(m["name"])
+
+      has_characteristic_requirement = len(characteristic_markers) > 0
+      characteristic_confirmed = (
+          not has_characteristic_requirement
+          or confirmed_characteristic_count > 0
+      )
 
       # 3. Базовые морфологические признаки (форма, толщина оболочки, цвет)
       if obs_shape and obs_shape == var["shape"]["description"]:
@@ -180,15 +194,20 @@ def evaluate_observation(
           "unobservable_markers": unobservable_markers,
           "contradictions": contradictions,
           "size_checks": size_checks,
+          "characteristic_confirmed": characteristic_confirmed,
           "references": org.get("references", []),
       })
 
-  # Сортировка кандидатов по набранному весу
   candidates.sort(key=lambda x: x["score"], reverse=True)
   top = candidates[0]
   second = candidates[1] if len(candidates) > 1 else None
 
   # Модуль 4: верификация и запрет принудительного выбора
+  if not top["characteristic_confirmed"]:
+    limiting_factors.append(
+        "Не подтверждён ни один характерный (characteristic) маркер"
+        " ведущего кандидата."
+    )
   if top["score"] < 3.0:
     limiting_factors.append(
         "Недостаточно подтверждённых диагностических признаков."
@@ -207,7 +226,8 @@ def evaluate_observation(
     )
 
   is_confident = (
-      top["score"] >= 3.5
+      top["characteristic_confirmed"]
+      and top["score"] >= 3.5
       and len(top["contradictions"]) == 0
       and (not second or (top["score"] - second["score"]) >= 1.5)
   )
