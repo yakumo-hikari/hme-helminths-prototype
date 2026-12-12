@@ -1,1 +1,252 @@
-[]
+[
+  {
+    "case_id": "CASE_20261212_103227_620767",
+    "title": "Кейс #1",
+    "timestamp": "2026-12-12 10:32:27",
+    "image_name": null,
+    "image_mime": null,
+    "image_b64": null,
+    "inputs": {
+      "quality": {
+        "is_focused": true,
+        "adequate_lighting": true,
+        "boundaries_visible": true,
+        "internal_structures_readable": true
+      },
+      "calibrated_scale": true,
+      "length_um": 55.0,
+      "width_um": 25.0,
+      "shape": "elongated_to_oval",
+      "shell_thickness": "thin",
+      "color": "colorless_or_transparent",
+      "markers": {
+        "M_BIPOLAR_PLUGS": "not_detected",
+        "M_MAMMILLATED_COAT": "not_detected",
+        "M_UNILATERAL_FLATTENING": "unobservable",
+        "M_ASYMMETRICAL_OVAL": "not_detected",
+        "M_THICK_SHELL": "not_detected",
+        "M_THICK_SMOOTH_SHELL": "not_detected",
+        "M_BARREL_SHAPE": "not_detected",
+        "M_REFRACTILE_GRANULES": "not_detected",
+        "M_ELONGATED_SHAPE": "not_detected",
+        "M_TRANSPARENT_APPEARANCE": "not_detected"
+      }
+    },
+    "report": {
+      "status": "uncertain",
+      "label": "indeterminate_or_insufficient_evidence",
+      "leading_hypothesis": {
+        "organism_id": "ENT_001",
+        "scientific_name": "Enterobius vermicularis",
+        "variant_id": "ENT_001_EGG",
+        "variant_name": "typical_egg",
+        "score": 4.5,
+        "matched_evidence": [
+          "Форма совпадает: elongated_to_oval",
+          "Толщина оболочки совпадает: thin",
+          "Цвет совпадает: colorless_or_transparent",
+          "Размеры укладываются в эталонный диапазон источника"
+        ],
+        "unobservable_markers": [
+          "unilateral_flattening",
+          "asymmetrical_elongated_oval_shape",
+          "transparent_appearance"
+        ],
+        "contradictions": [],
+        "size_checks": [
+          {
+            "range_id": "ENT_TYPICAL_CDC_ENT",
+            "range_type": "typical_range",
+            "matched": true,
+            "evidence": [
+              "CDC_ENT_001"
+            ]
+          },
+          {
+            "range_id": "ENT_WIDTH_CDC_MORPH",
+            "range_type": "reference_reported_width_range",
+            "matched": true,
+            "evidence": [
+              "CDC_MORPH_001"
+            ]
+          }
+        ],
+        "characteristic_confirmed": false,
+        "references": [
+          "CDC_ENT_001",
+          "CDC_MORPH_001"
+        ]
+      },
+      "limiting_factors": [
+        "Не подтверждён ни один характерный (characteristic) маркер ведущего кандидата.",
+        "Не наблюдались / не определены признаки: unilateral_flattening, asymmetrical_elongated_oval_shape, transparent_appearance"
+      ],
+      "recommend_expert_review": true,
+      "candidates": [
+        {
+          "organism_id": "ENT_001",
+          "scientific_name": "Enterobius vermicularis",
+          "variant_id": "ENT_001_EGG",
+          "variant_name": "typical_egg",
+          "score": 4.5,
+          "matched_evidence": [
+            "Форма совпадает: elongated_to_oval",
+            "Толщина оболочки совпадает: thin",
+            "Цвет совпадает: colorless_or_transparent",
+            "Размеры укладываются в эталонный диапазон источника"
+          ],
+          "unobservable_markers": [
+            "unilateral_flattening",
+            "asymmetrical_elongated_oval_shape",
+            "transparent_appearance"
+          ],
+          "contradictions": [],
+          "size_checks": [
+            {
+              "range_id": "ENT_TYPICAL_CDC_ENT",
+              "range_type": "typical_range",
+              "matched": true,
+              "evidence": [
+                "CDC_ENT_001"
+              ]
+            },
+            {
+              "range_id": "ENT_WIDTH_CDC_MORPH",
+              "range_type": "reference_reported_width_range",
+              "matched": true,
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "characteristic_confirmed": false,
+          "references": [
+            "CDC_ENT_001",
+            "CDC_MORPH_001"
+          ]
+        },
+        {
+          "organism_id": "ASC_001",
+          "scientific_name": "Ascaris lumbricoides",
+          "variant_id": "ASC_001_EGG_U",
+          "variant_name": "unfertilized_egg",
+          "score": 2.0,
+          "matched_evidence": [
+            "Размеры укладываются в эталонный диапазон источника"
+          ],
+          "unobservable_markers": [
+            "elongated_shape",
+            "refractile_granules",
+            "thinner_shell_than_fertilized_egg"
+          ],
+          "contradictions": [],
+          "size_checks": [
+            {
+              "range_id": "ASC_U_WHO_2019",
+              "range_type": "reference_reported_range",
+              "matched": false,
+              "evidence": [
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "range_id": "ASC_U_CDC_ASC",
+              "range_type": "reference_reported_upper_length",
+              "matched": true,
+              "evidence": [
+                "CDC_ASC_001"
+              ]
+            }
+          ],
+          "characteristic_confirmed": true,
+          "references": [
+            "CDC_ASC_001",
+            "CDC_MORPH_001",
+            "WHO_BENCH_001"
+          ]
+        },
+        {
+          "organism_id": "TRI_001",
+          "scientific_name": "Trichuris trichiura",
+          "variant_id": "TRI_001_EGG",
+          "variant_name": "unembryonated_egg",
+          "score": 2.0,
+          "matched_evidence": [
+            "Размеры укладываются в эталонный диапазон источника"
+          ],
+          "unobservable_markers": [
+            "bipolar_plugs",
+            "barrel_shaped_morphology",
+            "thick_smooth_shell"
+          ],
+          "contradictions": [],
+          "size_checks": [
+            {
+              "range_id": "TRI_TYPICAL_CDC_WHO",
+              "range_type": "typical_range",
+              "matched": true,
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "range_id": "TRI_EXTENDED_CDC_MORPH",
+              "range_type": "extended_reported_range",
+              "matched": true,
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "characteristic_confirmed": false,
+          "references": [
+            "CDC_TRI_001",
+            "CDC_MORPH_001",
+            "WHO_BENCH_001",
+            "CDC_CAP_001"
+          ]
+        },
+        {
+          "organism_id": "ASC_001",
+          "scientific_name": "Ascaris lumbricoides",
+          "variant_id": "ASC_001_EGG_F",
+          "variant_name": "fertilized_egg",
+          "score": -1.5,
+          "matched_evidence": [],
+          "unobservable_markers": [
+            "thick_shell",
+            "mammillated_outer_layer"
+          ],
+          "contradictions": [
+            "Измеренные размеры выходят за пределы эталонных диапазонов варианта"
+          ],
+          "size_checks": [
+            {
+              "range_id": "ASC_F_WHO_2019",
+              "range_type": "reference_reported_range",
+              "matched": false,
+              "evidence": [
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "range_id": "ASC_F_CDC_MORPH",
+              "range_type": "reference_reported_range",
+              "matched": false,
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "characteristic_confirmed": true,
+          "references": [
+            "CDC_ASC_001",
+            "CDC_MORPH_001",
+            "WHO_BENCH_001"
+          ]
+        }
+      ]
+    }
+  }
+]
