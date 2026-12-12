@@ -1,6 +1,9 @@
 import base64
 import json
 from datetime import datetime
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 import streamlit as st
 from hme_engine import evaluate_observation, load_kb
 
@@ -12,10 +15,136 @@ st.caption("Режим лаборанта-оператора (этап до по
 
 kb = load_kb("helminths_kb_v1.3.json")
 
+
+def _gh_config() -> Optional[Dict[str, str]]:
+  token = st.secrets.get("GITHUB_TOKEN", "")
+  repo = st.secrets.get("GITHUB_REPO", "yakumo-hikari/hme-helminths-prototype")
+  path = st.secrets.get("GITHUB_CASES_PATH", "saved_cases.json")
+  branch = st.secrets.get("GITHUB_BRANCH", "main")
+  if not token or not repo or not path:
+    return None
+  return {
+      "token": str(token).strip(),
+      "repo": str(repo).strip(),
+      "path": str(path).strip().lstrip("/"),
+      "branch": str(branch).strip() or "main",
+  }
+
+
+def load_cases_from_github(
+    cfg: Dict[str, str],
+) -> Tuple[List[Dict[str, Any]], Optional[str], Optional[str]]:
+  url = (
+      f"https://api.github.com/repos/{cfg['repo']}/contents/{cfg['path']}"
+      f"?ref={cfg['branch']}"
+  )
+  req = Request(
+      url,
+      headers={
+          "Authorization": f"Bearer {cfg['token']}",
+          "Accept": "application/vnd.github+json",
+          "User-Agent": "hme-streamlit-prototype",
+      },
+      method="GET",
+  )
+  try:
+    with urlopen(req, timeout=15) as resp:
+      payload = json.loads(resp.read().decode("utf-8"))
+    sha = payload.get("sha")
+    encoded = payload.get("content", "").replace("\n", "")
+    raw_text = base64.b64decode(encoded).decode("utf-8") if encoded else "[]"
+    parsed = json.loads(raw_text)
+    if not isinstance(parsed, list):
+      return [], sha, "Файл журнала содержит не список кейсов."
+    return parsed, sha, None
+  except HTTPError as e:
+    if e.code == 404:
+      return [], None, f"Файл {cfg['path']} в ветке {cfg['branch']} не найден."
+    return [], None, f"Ошибка GitHub API ({e.code}) при чтении журнала."
+  except (URLError, json.JSONDecodeError, ValueError) as e:
+    return [], None, f"Ошибка чтения журнала с GitHub: {e}"
+
+
+def save_cases_to_github(
+    cfg: Dict[str, str],
+    cases: List[Dict[str, Any]],
+    sha: Optional[str],
+    commit_message: str,
+) -> Tuple[Optional[str], Optional[str]]:
+  url = f"https://api.github.com/repos/{cfg['repo']}/contents/{cfg['path']}"
+  content_str = json.dumps(cases, ensure_ascii=False, indent=2)
+  encoded_content = base64.b64encode(content_str.encode("utf-8")).decode("utf-8")
+
+  body: Dict[str, Any] = {
+      "message": commit_message,
+      "content": encoded_content,
+      "branch": cfg["branch"],
+  }
+  if sha:
+    body["sha"] = sha
+
+  req = Request(
+      url,
+      data=json.dumps(body).encode("utf-8"),
+      headers={
+          "Authorization": f"Bearer {cfg['token']}",
+          "Accept": "application/vnd.github+json",
+          "Content-Type": "application/json",
+          "User-Agent": "hme-streamlit-prototype",
+      },
+      method="PUT",
+  )
+  try:
+    with urlopen(req, timeout=20) as resp:
+      result = json.loads(resp.read().decode("utf-8"))
+    new_sha = (result.get("content") or {}).get("sha")
+    return new_sha, None
+  except HTTPError as e:
+    detail = e.read().decode("utf-8", errors="ignore")
+    return sha, f"Ошибка GitHub API ({e.code}) при сохранении: {detail[:200]}"
+  except URLError as e:
+    return sha, f"Сетевая ошибка при сохранении на GitHub: {e}"
+
+
+gh_cfg = _gh_config()
+
 if "saved_cases" not in st.session_state:
-  st.session_state["saved_cases"] = []
+  if gh_cfg:
+    loaded, file_sha, load_err = load_cases_from_github(gh_cfg)
+    st.session_state["saved_cases"] = loaded
+    st.session_state["cases_sha"] = file_sha
+    if load_err:
+      st.warning(load_err)
+  else:
+    st.session_state["saved_cases"] = []
+    st.session_state["cases_sha"] = None
+
+if "cases_sha" not in st.session_state:
+  st.session_state["cases_sha"] = None
 if "last_run" not in st.session_state:
   st.session_state["last_run"] = None
+
+if not gh_cfg:
+  st.info(
+      "Общее облачное хранилище не настроено: добавьте `GITHUB_TOKEN` в"
+      " Secrets приложения Streamlit, чтобы кейсы сохранялись между"
+      " устройствами."
+  )
+
+
+def persist_cases(updated_cases: List[Dict[str, Any]], message: str) -> bool:
+  st.session_state["saved_cases"] = updated_cases
+  if not gh_cfg:
+    return True
+  new_sha, err = save_cases_to_github(
+      gh_cfg, updated_cases, st.session_state.get("cases_sha"), message
+  )
+  st.session_state["cases_sha"] = new_sha
+  if err:
+    st.error(err)
+    return False
+  return True
+
 
 col_left, col_right = st.columns([1, 1.2])
 
@@ -172,11 +301,11 @@ with col_right:
         st.write(f"- {lf}")
 
     if st.button("Сохранить текущий кейс в журнал"):
-      # Избегаем дубля при повторном клике на тот же прогон
       existing_ids = {c["case_id"] for c in st.session_state["saved_cases"]}
       if last_run["case_id"] not in existing_ids:
-        st.session_state["saved_cases"].append(last_run)
-        st.success(f"Кейс «{last_run['title']}» сохранён в журнал.")
+        updated = st.session_state["saved_cases"] + [last_run]
+        if persist_cases(updated, f"Add case {last_run['case_id']}"):
+          st.success(f"Кейс «{last_run['title']}» сохранён в общий журнал.")
       else:
         st.info("Этот прогон уже сохранён в журнале.")
 
@@ -193,11 +322,19 @@ with col_right:
           )
           st.write("**Источники:**", c["references"])
 
-# Блок сохранённых кейсов и выборочной очистки
 st.divider()
-st.subheader(
-    f"Сохранённые кейсы ({len(st.session_state['saved_cases'])})"
-)
+hdr_col, sync_col = st.columns([3, 1])
+with hdr_col:
+  st.subheader(f"Сохранённые кейсы ({len(st.session_state['saved_cases'])})")
+with sync_col:
+  if gh_cfg and st.button("Синхронизировать с GitHub"):
+    loaded, file_sha, load_err = load_cases_from_github(gh_cfg)
+    if load_err:
+      st.error(load_err)
+    else:
+      st.session_state["saved_cases"] = loaded
+      st.session_state["cases_sha"] = file_sha
+      st.rerun()
 
 saved_cases = st.session_state["saved_cases"]
 
@@ -226,17 +363,17 @@ else:
   with top_bar_2:
     if st.button("Удалить выбранные", disabled=len(selected_to_delete) == 0):
       delete_set = set(selected_to_delete)
-      st.session_state["saved_cases"] = [
+      updated = [
           c for c in st.session_state["saved_cases"] if c["case_id"] not in delete_set
       ]
-      st.rerun()
+      if persist_cases(updated, "Delete selected cases"):
+        st.rerun()
 
   with top_bar_3:
     if st.button("Очистить все кейсы"):
-      st.session_state["saved_cases"] = []
-      st.rerun()
+      if persist_cases([], "Clear all saved cases"):
+        st.rerun()
 
-  # Экспорт журнала в JSON
   export_payload = json.dumps(saved_cases, ensure_ascii=False, indent=2)
   st.download_button(
       label="Скачать журнал кейсов (JSON)",
@@ -326,9 +463,10 @@ else:
         )
 
       if st.button("Удалить этот кейс", key=f"del_{item['case_id']}"):
-        st.session_state["saved_cases"] = [
+        updated = [
             c
             for c in st.session_state["saved_cases"]
             if c["case_id"] != item["case_id"]
         ]
-        st.rerun()
+        if persist_cases(updated, f"Delete case {item['case_id']}"):
+          st.rerun()
