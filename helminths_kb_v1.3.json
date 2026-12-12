@@ -1,0 +1,884 @@
+{
+  "schema_version": "1.3",
+  "database_scope": "Intestinal helminth egg morphology knowledge base for HME",
+  "taxonomy_rules": {
+    "target_organisms_only": true,
+    "allowed_organism_ids": [
+      "ASC_001",
+      "TRI_001",
+      "ENT_001"
+    ],
+    "rule_summary": "Only target diagnostic helminth species belong in organisms[]. Morphological variants remain forms of their parent species; shell coat alterations are modifications, not separate taxa or variants; differential comparators and artifacts reside outside organisms[]."
+  },
+  "marker_significance_levels": {
+    "characteristic": "Core high-value diagnostic feature when reliably observed; absence or contradiction requires careful verification.",
+    "supporting": "Helpful supporting morphological feature; insufficient alone for definitive identification.",
+    "contextual": "Contextual or secondary observation depending on orientation, preparation, or developmental form."
+  },
+  "observation_interpretation_rules": {
+    "states": {
+      "present": {
+        "meaning": "Feature is clearly observed and confirmed on the image.",
+        "effect_on_hypothesis": "Supports hypothesis if aligned with expected marker list; triggers contradiction check if listed in contradicting_markers."
+      },
+      "absent": {
+        "meaning": "Feature is reliably evaluated and confirmed absent (e.g., no bipolar plugs on clearly visible poles).",
+        "effect_on_hypothesis": "Penalizes or excludes hypothesis if required/characteristic feature is absent; supports decorticated state for mammillated coat."
+      },
+      "unobservable": {
+        "meaning": "Feature cannot be evaluated due to egg orientation, overlap, occlusion, focus, lighting, or resolution limits.",
+        "effect_on_hypothesis": "Does NOT treat as absent and does NOT penalize hypothesis; increases uncertainty and may trigger abstention if decisive markers are unobservable."
+      },
+      "not_detected": {
+        "meaning": "Feature was not detected/annotated in the current feature extraction pass without confirming true absence.",
+        "effect_on_hypothesis": "Treat similarly to unobservable for rule gating; avoid premature exclusion of candidate species."
+      }
+    },
+    "size_range_rules": {
+      "never_merge_across_sources": true,
+      "calibrated_scale_required": true,
+      "rule_summary": "Each reported size range is stored with its own source_ids and evidence; never compute a combined min-max range across distinct references."
+    }
+  },
+  "uncertainty_and_abstention_policy": {
+    "force_target_selection": false,
+    "uncertain_label": "indeterminate_or_insufficient_evidence",
+    "abstention_triggers": [
+      "Image quality fails diagnostic requirements (blur, low resolution, poor illumination/contrast, obscured diagnostic structures).",
+      "Missing or uncalibrated micrometer scale when size comparison is required.",
+      "Key diagnostic markers are unobservable or not_detected and remaining features overlap across multiple candidates.",
+      "Observed features conflict with candidate rules or match a non-target comparator/artifact better than target species."
+    ],
+    "required_output_on_abstention": {
+      "status": "uncertain",
+      "must_recommend_expert_review": true,
+      "must_list_missing_or_limiting_factors": true
+    }
+  },
+  "organisms": [
+    {
+      "organism_id": "ASC_001",
+      "scientific_name": "Ascaris lumbricoides",
+      "common_name": "Human roundworm",
+      "taxonomic_group": "Nematoda",
+      "diagnostic_stage": "egg",
+      "specimen": {
+        "preferred": "stool",
+        "methods": [
+          "direct_wet_mount",
+          "formalin_ethyl_acetate_concentration"
+        ],
+        "alternative_methods": [],
+        "collection_notes": null,
+        "evidence": [
+          "CDC_ASC_001"
+        ]
+      },
+      "variants": [
+        {
+          "variant_id": "ASC_001_EGG_F",
+          "name": "fertilized_egg",
+          "is_form_of_parent_species": true,
+          "developmental_status": "fertilized",
+          "shape": {
+            "description": "rounded",
+            "diagnostic_value": "supporting",
+            "evidence": [
+              "CDC_ASC_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "size_ranges_um": [
+            {
+              "range_id": "ASC_F_WHO_2019",
+              "range_type": "reference_reported_range",
+              "length": {
+                "min": 45,
+                "max": 75
+              },
+              "width": {
+                "min": 35,
+                "max": 40
+              },
+              "unit": "micrometer",
+              "source_ids": [
+                "WHO_BENCH_001"
+              ],
+              "evidence": [
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "range_id": "ASC_F_CDC_MORPH",
+              "range_type": "reference_reported_range",
+              "length": {
+                "min": 45,
+                "max": 70
+              },
+              "width": {
+                "min": 35,
+                "max": 45
+              },
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_MORPH_001"
+              ],
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "shell": {
+            "thickness": "thick",
+            "outer_coat": {
+              "type": "mammillated_layer",
+              "default_state": "present",
+              "surface": "mammillated"
+            },
+            "evidence": [
+              "CDC_ASC_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "color": {
+            "description": "yellow_to_brown",
+            "outer_coat_note": "Outer mammillated layer is often stained brown by bile.",
+            "evidence": [
+              "CDC_ASC_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "internal_content": {
+            "description": "Single cell or developing embryo",
+            "developmental_state": "variable",
+            "segmentation": "may_be_present_during_cleavage",
+            "evidence": [
+              "CDC_ASC_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "markers": [
+            {
+              "marker_id": "M_THICK_SHELL",
+              "name": "thick_shell",
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "evidence": [
+                "CDC_ASC_001",
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "marker_id": "M_MAMMILLATED_COAT",
+              "name": "mammillated_outer_layer",
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [
+                "MOD_DECORTICATION"
+              ],
+              "evidence": [
+                "CDC_ASC_001",
+                "WHO_BENCH_001"
+              ]
+            }
+          ],
+          "contradicting_markers": [
+            {
+              "marker_id": "M_BIPOLAR_PLUGS",
+              "name": "bipolar_plugs",
+              "when_state": "present",
+              "reason": "Bipolar plugs are characteristic of Trichuris-like eggs rather than Ascaris lumbricoides.",
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "ASC_001_EGG_U",
+          "name": "unfertilized_egg",
+          "is_form_of_parent_species": true,
+          "developmental_status": "unfertilized",
+          "shape": {
+            "description": "elongated",
+            "diagnostic_value": "supporting",
+            "evidence": [
+              "CDC_ASC_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "size_ranges_um": [
+            {
+              "range_id": "ASC_U_WHO_2019",
+              "range_type": "reference_reported_range",
+              "length": {
+                "min": 85,
+                "max": 95
+              },
+              "width": {
+                "min": 38,
+                "max": 45
+              },
+              "unit": "micrometer",
+              "source_ids": [
+                "WHO_BENCH_001"
+              ],
+              "evidence": [
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "range_id": "ASC_U_CDC_ASC",
+              "range_type": "reference_reported_upper_length",
+              "length": {
+                "min": null,
+                "max": 90
+              },
+              "width": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_ASC_001"
+              ],
+              "note": "CDC describes unfertilized eggs as larger than fertilized eggs, up to 90 micrometers in length; width is not stated in this description.",
+              "evidence": [
+                "CDC_ASC_001"
+              ]
+            }
+          ],
+          "shell": {
+            "thickness": "thinner_than_fertilized_egg",
+            "outer_coat": {
+              "type": "mammillated_layer",
+              "default_state": "variable",
+              "description": "May have prominent projections or almost none."
+            },
+            "evidence": [
+              "CDC_ASC_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "color": {
+            "description": "variable",
+            "outer_coat_note": "Appearance depends partly on the presence and prominence of the outer mammillated layer.",
+            "evidence": [
+              "CDC_ASC_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "internal_content": {
+            "description": "Mass of refractile granules",
+            "contents": "refractile_granules",
+            "developmental_state": "unfertilized",
+            "evidence": [
+              "CDC_ASC_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "markers": [
+            {
+              "marker_id": "M_ELONGATED_SHAPE",
+              "name": "elongated_shape",
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "evidence": [
+                "CDC_ASC_001",
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "marker_id": "M_REFRACTILE_GRANULES",
+              "name": "refractile_granules",
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "evidence": [
+                "CDC_ASC_001",
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "marker_id": "M_THINNER_SHELL_UNFERTILIZED",
+              "name": "thinner_shell_than_fertilized_egg",
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "evidence": [
+                "CDC_ASC_001",
+                "WHO_BENCH_001"
+              ]
+            }
+          ],
+          "contradicting_markers": [
+            {
+              "marker_id": "M_BIPOLAR_PLUGS",
+              "name": "bipolar_plugs",
+              "when_state": "present",
+              "reason": "Bipolar plugs are not a feature of Ascaris lumbricoides eggs.",
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            }
+          ]
+        }
+      ],
+      "shell_coat_modifications": [
+        {
+          "modification_id": "MOD_DECORTICATION",
+          "name": "decorticated_coat",
+          "applies_to_variant_ids": [
+            "ASC_001_EGG_F",
+            "ASC_001_EGG_U"
+          ],
+          "definition": "Loss or absence of the external mammillated layer on an Ascaris egg.",
+          "is_separate_species": false,
+          "is_separate_variant": false,
+          "effects": {
+            "mammillated_outer_layer_state": "absent",
+            "color_appearance": "may_appear_lighter_or_colorless"
+          },
+          "interpretation": "Decortication modifies the outer shell coat of a fertilized or unfertilized Ascaris egg; it does not create a separate species or developmental stage.",
+          "evidence": [
+            "CDC_ASC_001",
+            "WHO_BENCH_001"
+          ]
+        }
+      ],
+      "differential_comparator_refs": [
+        "COMP_ASCARIS_SUUM"
+      ],
+      "limitations": {
+        "diagnostic_method": [],
+        "morphological_identification": [
+          "Fertilized and unfertilized eggs have different morphological characteristics.",
+          "The mammillated outer layer may be absent in decorticated eggs."
+        ],
+        "image_interpretation": [
+          "Egg dimensions require a calibrated image scale.",
+          "Image quality and egg orientation may affect assessment of shell and internal contents."
+        ],
+        "taxonomic_identification": [
+          "Species-level differentiation from closely related Ascaris may not be possible by routine egg morphology."
+        ]
+      },
+      "references": [
+        "CDC_ASC_001",
+        "CDC_MORPH_001",
+        "WHO_BENCH_001"
+      ]
+    },
+    {
+      "organism_id": "TRI_001",
+      "scientific_name": "Trichuris trichiura",
+      "common_name": "Human whipworm",
+      "taxonomic_group": "Nematoda",
+      "diagnostic_stage": "egg",
+      "specimen": {
+        "preferred": "stool",
+        "methods": [
+          "direct_wet_mount",
+          "concentration_methods"
+        ],
+        "alternative_methods": [],
+        "collection_notes": null,
+        "evidence": [
+          "CDC_TRI_001"
+        ]
+      },
+      "variants": [
+        {
+          "variant_id": "TRI_001_EGG",
+          "name": "unembryonated_egg",
+          "is_form_of_parent_species": true,
+          "developmental_status": "unembryonated_when_passed_in_stool",
+          "shape": {
+            "description": "barrel_shaped",
+            "alternative_description": "lemon_shaped",
+            "diagnostic_value": "supporting",
+            "evidence": [
+              "CDC_TRI_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "size_ranges_um": [
+            {
+              "range_id": "TRI_TYPICAL_CDC_WHO",
+              "range_type": "typical_range",
+              "length": {
+                "min": 50,
+                "max": 55
+              },
+              "width": {
+                "min": 20,
+                "max": 25
+              },
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ],
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "range_id": "TRI_EXTENDED_CDC_MORPH",
+              "range_type": "extended_reported_range",
+              "length": {
+                "min": 49,
+                "max": 65
+              },
+              "width": {
+                "min": 20,
+                "max": 29
+              },
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_MORPH_001"
+              ],
+              "note": "Keep extended reported range separate from typical range.",
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "shell": {
+            "thickness": "thick",
+            "surface": "smooth",
+            "evidence": [
+              "CDC_TRI_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "color": {
+            "description": "yellow_to_brown",
+            "polar_plugs_color": "colorless",
+            "evidence": [
+              "CDC_TRI_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "internal_content": {
+            "developmental_state": "unembryonated",
+            "description": "Unembryonated egg contents",
+            "evidence": [
+              "CDC_TRI_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "markers": [
+            {
+              "marker_id": "M_BIPOLAR_PLUGS",
+              "name": "bipolar_plugs",
+              "count": 2,
+              "distribution": "one_at_each_opposite_pole",
+              "diagnostic_value": "characteristic",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "marker_id": "M_BARREL_SHAPE",
+              "name": "barrel_shaped_morphology",
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "marker_id": "M_THICK_SMOOTH_SHELL",
+              "name": "thick_smooth_shell",
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            }
+          ],
+          "contradicting_markers": []
+        }
+      ],
+      "shell_coat_modifications": [],
+      "differential_comparator_refs": [
+        "COMP_CAPILLARIA_PHILIPPINENSIS",
+        "COMP_CAPILLARIA_AEROPHILA"
+      ],
+      "limitations": {
+        "diagnostic_method": [],
+        "morphological_identification": [
+          "Egg dimensions alone are insufficient for definitive identification.",
+          "Atypical egg morphology is documented.",
+          "Morphological identification should consider the combined pattern of shape, shell and polar structures."
+        ],
+        "image_interpretation": [
+          "Egg orientation can affect visualization of polar plugs."
+        ],
+        "taxonomic_identification": []
+      },
+      "references": [
+        "CDC_TRI_001",
+        "CDC_MORPH_001",
+        "WHO_BENCH_001",
+        "CDC_CAP_001"
+      ]
+    },
+    {
+      "organism_id": "ENT_001",
+      "scientific_name": "Enterobius vermicularis",
+      "common_name": "Human pinworm",
+      "taxonomic_group": "Nematoda",
+      "diagnostic_stage": "egg",
+      "specimen": {
+        "preferred": "perianal_tape_preparation",
+        "methods": [
+          "cellulose_tape_test"
+        ],
+        "alternative_methods": [
+          "anal_swab",
+          "stool_microscopy"
+        ],
+        "collection_notes": "Transparent cellulose tape applied to perianal skin in the morning before defecation and washing.",
+        "evidence": [
+          "CDC_ENT_001"
+        ]
+      },
+      "variants": [
+        {
+          "variant_id": "ENT_001_EGG",
+          "name": "typical_egg",
+          "is_form_of_parent_species": true,
+          "developmental_status": "usually_partially_embryonated_when_shed",
+          "shape": {
+            "description": "elongated_to_oval",
+            "symmetry": "asymmetrical",
+            "diagnostic_value": "characteristic",
+            "evidence": [
+              "CDC_ENT_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "contour": {
+            "flattened_side": "one_side",
+            "opposite_side": "convex",
+            "diagnostic_value": "characteristic",
+            "evidence": [
+              "CDC_ENT_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "size_ranges_um": [
+            {
+              "range_id": "ENT_TYPICAL_CDC_ENT",
+              "range_type": "typical_range",
+              "length": {
+                "min": 50,
+                "max": 60
+              },
+              "width": {
+                "min": 20,
+                "max": 30
+              },
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_ENT_001"
+              ],
+              "evidence": [
+                "CDC_ENT_001"
+              ]
+            },
+            {
+              "range_id": "ENT_WIDTH_CDC_MORPH",
+              "range_type": "reference_reported_width_range",
+              "length": null,
+              "width": {
+                "min": 20,
+                "max": 32
+              },
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_MORPH_001"
+              ],
+              "note": "CDC morphological comparison reports width range up to 32 micrometers; keep separate from typical range.",
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "shell": {
+            "thickness": "thin",
+            "transparency": "transparent",
+            "surface": "smooth",
+            "evidence": [
+              "CDC_ENT_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "color": {
+            "description": "colorless_or_transparent",
+            "evidence": [
+              "CDC_ENT_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "internal_content": {
+            "developmental_state": "usually_partially_embryonated",
+            "description": "Embryonic contents may be visible.",
+            "additional_morphology": "CDC morphological comparison describes a C-shaped or tadpole-like embryo; do not require when image quality or orientation prevents assessment.",
+            "evidence": [
+              "CDC_ENT_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "markers": [
+            {
+              "marker_id": "M_UNILATERAL_FLATTENING",
+              "name": "unilateral_flattening",
+              "diagnostic_value": "characteristic",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "evidence": [
+                "CDC_ENT_001",
+                "CDC_MORPH_001"
+              ]
+            },
+            {
+              "marker_id": "M_ASYMMETRICAL_OVAL",
+              "name": "asymmetrical_elongated_oval_shape",
+              "diagnostic_value": "characteristic",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "evidence": [
+                "CDC_ENT_001",
+                "CDC_MORPH_001"
+              ]
+            },
+            {
+              "marker_id": "M_TRANSPARENT_APPEARANCE",
+              "name": "transparent_appearance",
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "evidence": [
+                "CDC_ENT_001",
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "contradicting_markers": []
+        }
+      ],
+      "shell_coat_modifications": [],
+      "differential_comparator_refs": [],
+      "limitations": {
+        "diagnostic_method": [
+          "Perianal cellulose tape preparation is the method of choice.",
+          "Eggs may be found in stool but are detected less frequently than in perianal material.",
+          "A negative stool microscopy result does not exclude enterobiasis.",
+          "Collection should occur in the morning before defecation and washing."
+        ],
+        "morphological_identification": [],
+        "image_interpretation": [
+          "Egg orientation can affect visualization of the flattened side.",
+          "Poor image quality can prevent reliable assessment of contour.",
+          "A partially obscured egg should not automatically be classified as lacking unilateral flattening."
+        ],
+        "taxonomic_identification": []
+      },
+      "references": [
+        "CDC_ENT_001",
+        "CDC_MORPH_001"
+      ]
+    }
+  ],
+  "differential_comparisons": {
+    "is_target_species": false,
+    "comparators": [
+      {
+        "comparator_id": "COMP_ASCARIS_SUUM",
+        "scientific_name": "Ascaris suum",
+        "comparator_type": "closely_related_species",
+        "compared_against_organism_id": "ASC_001",
+        "distinguishing_features": [
+          "Egg morphology may overlap with Ascaris lumbricoides.",
+          "Routine egg morphology does not reliably establish species identity."
+        ],
+        "interpretation": "Do not assign species-level certainty from egg morphology alone.",
+        "evidence": [
+          "CDC_ASC_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_CAPILLARIA_PHILIPPINENSIS",
+        "scientific_name": "Capillaria philippinensis",
+        "comparator_type": "differential_morphological_comparator",
+        "compared_against_organism_id": "TRI_001",
+        "size_ranges_um": [
+          {
+            "range_id": "CAP_PHIL_CDC",
+            "range_type": "reference_reported_range",
+            "length": {
+              "min": 35,
+              "max": 45
+            },
+            "width": {
+              "min": 20,
+              "max": 25
+            },
+            "unit": "micrometer",
+            "source_ids": [
+              "CDC_CAP_001"
+            ],
+            "evidence": [
+              "CDC_CAP_001"
+            ]
+          }
+        ],
+        "distinguishing_features": [
+          "Smaller egg than typical Trichuris trichiura egg.",
+          "Striated shell.",
+          "Two flat polar prominences.",
+          "Unembryonated when passed in feces."
+        ],
+        "evidence": [
+          "CDC_CAP_001",
+          "WHO_BENCH_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_CAPILLARIA_AEROPHILA",
+        "scientific_name": "Capillaria aerophila",
+        "comparator_type": "differential_morphological_comparator",
+        "compared_against_organism_id": "TRI_001",
+        "size_ranges_um": [
+          {
+            "range_id": "CAP_AERO_WHO",
+            "range_type": "reference_reported_range",
+            "length": {
+              "min": 59,
+              "max": 80
+            },
+            "width": {
+              "min": 30,
+              "max": 40
+            },
+            "unit": "micrometer",
+            "source_ids": [
+              "WHO_BENCH_001"
+            ],
+            "evidence": [
+              "WHO_BENCH_001"
+            ]
+          }
+        ],
+        "distinguishing_features": [
+          "Larger egg than typical Trichuris trichiura egg.",
+          "Greyish coloration.",
+          "Thin shell.",
+          "Poorly evident bipolar prominences."
+        ],
+        "note": "Included as a morphological comparison, not as a typical intestinal helminth.",
+        "evidence": [
+          "WHO_BENCH_001"
+        ]
+      }
+    ],
+    "artifacts_and_non_parasitic_objects": [
+      {
+        "artifact_id": "ART_GENERIC_MIMIC",
+        "category": "non_target_or_artifact",
+        "handling_rule": "Do not force-match artifacts, debris, plant fibers, or ambiguous objects to ASC_001, TRI_001, or ENT_001; mark result as uncertain or non-target and recommend expert review.",
+        "evidence": []
+      }
+    ]
+  },
+  "source_registry": {
+    "CDC_ASC_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Ascariasis",
+      "url": "https://www.cdc.gov/dpdx/ascariasis/"
+    },
+    "CDC_TRI_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Trichuriasis",
+      "url": "https://www.cdc.gov/dpdx/trichuriasis/"
+    },
+    "CDC_ENT_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Enterobiasis",
+      "url": "https://www.cdc.gov/dpdx/enterobiasis/"
+    },
+    "CDC_MORPH_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Morphological Comparison of Intestinal Parasites",
+      "url": "https://www.cdc.gov/dpdx/diagnosticProcedures/stool/morphcomp.html"
+    },
+    "CDC_CAP_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Intestinal Capillariasis",
+      "url": "https://www.cdc.gov/dpdx/intestinalCapillariasis/"
+    },
+    "WHO_BENCH_001": {
+      "organization": "World Health Organization",
+      "title": "Bench Aids for the Diagnosis of Intestinal Parasites, 2nd edition",
+      "year": 2019,
+      "url": "https://www.who.int/publications/i/item/9789241515344"
+    }
+  }
+}
