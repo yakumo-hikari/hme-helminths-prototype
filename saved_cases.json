@@ -248,5 +248,49 @@
         }
       ]
     }
+  },
+  {
+    "case_id": "CASE_20261212_103444_857402",
+    "title": "Снимок с дефектом качества или без калибровки",
+    "timestamp": "2026-12-12 10:34:44",
+    "image_name": null,
+    "image_mime": null,
+    "image_b64": null,
+    "inputs": {
+      "quality": {
+        "is_focused": false,
+        "adequate_lighting": true,
+        "boundaries_visible": true,
+        "internal_structures_readable": true
+      },
+      "calibrated_scale": true,
+      "length_um": 53.0,
+      "width_um": 23.0,
+      "shape": null,
+      "shell_thickness": null,
+      "color": null,
+      "markers": {
+        "M_BIPOLAR_PLUGS": "not_detected",
+        "M_MAMMILLATED_COAT": "not_detected",
+        "M_UNILATERAL_FLATTENING": "not_detected",
+        "M_ASYMMETRICAL_OVAL": "not_detected",
+        "M_THICK_SHELL": "not_detected",
+        "M_THICK_SMOOTH_SHELL": "not_detected",
+        "M_BARREL_SHAPE": "not_detected",
+        "M_REFRACTILE_GRANULES": "not_detected",
+        "M_ELONGATED_SHAPE": "not_detected",
+        "M_TRANSPARENT_APPEARANCE": "not_detected"
+      }
+    },
+    "report": {
+      "status": "uncertain",
+      "label": "indeterminate_or_insufficient_evidence",
+      "reason": "Снимок не прошёл контроль качества (Модуль 1).",
+      "limiting_factors": [
+        "Низкая резкость / отсутствие фокуса."
+      ],
+      "recommend_expert_review": true,
+      "candidates": []
+    }
   }
 ]
