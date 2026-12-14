@@ -156,22 +156,6 @@
               "CDC_ASC_001",
               "WHO_BENCH_001"
             ]
-          },
-          "markers": [
-            {
-              "marker_id": "M_THICK_SHELL",
-              "name": "thick_shell",
-              "diagnostic_value": "supporting",
-              "allowed_states": [
-                "present",
-                "absent",
-                "unobservable",
-                "not_detected"
-              ],
-              "evidence": [
-                "CDC_ASC_001",
-                "WHO_BENCH_001"
-              ]
             },
             {
               "marker_id": "M_MAMMILLATED_COAT",
