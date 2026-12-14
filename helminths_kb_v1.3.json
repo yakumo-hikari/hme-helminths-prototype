@@ -284,7 +284,8 @@
               "CDC_ASC_001",
               "WHO_BENCH_001"
             ]
-            },
+          },
+          "markers": [
             {
               "marker_id": "M_REFRACTILE_GRANULES",
               "name": "refractile_granules",
