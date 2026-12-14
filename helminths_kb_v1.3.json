@@ -465,21 +465,6 @@
               ]
             },
             {
-              "marker_id": "M_BARREL_SHAPE",
-              "name": "barrel_shaped_morphology",
-              "diagnostic_value": "supporting",
-              "allowed_states": [
-                "present",
-                "absent",
-                "unobservable",
-                "not_detected"
-              ],
-              "evidence": [
-                "CDC_TRI_001",
-                "WHO_BENCH_001"
-              ]
-            },
-            {
               "marker_id": "M_THICK_SMOOTH_SHELL",
               "name": "thick_smooth_shell",
               "diagnostic_value": "supporting",
@@ -649,21 +634,6 @@
               "marker_id": "M_ASYMMETRICAL_OVAL",
               "name": "asymmetrical_elongated_oval_shape",
               "diagnostic_value": "characteristic",
-              "allowed_states": [
-                "present",
-                "absent",
-                "unobservable",
-                "not_detected"
-              ],
-              "evidence": [
-                "CDC_ENT_001",
-                "CDC_MORPH_001"
-              ]
-            },
-            {
-              "marker_id": "M_TRANSPARENT_APPEARANCE",
-              "name": "transparent_appearance",
-              "diagnostic_value": "supporting",
               "allowed_states": [
                 "present",
                 "absent",
