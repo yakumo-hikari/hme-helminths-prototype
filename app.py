@@ -229,9 +229,6 @@ with col_right:
       "M_REFRACTILE_GRANULES": st.selectbox(
           "Преломляющие гранулы внутри (refractile_granules)", states, index=0
       ),
-      "M_TRANSPARENT_APPEARANCE": st.selectbox(
-          "Прозрачность оболочки (transparent_appearance)", states, index=0
-      ),
   }
 
   run_clicked = st.button("Запустить анализ HME", type="primary")
