@@ -284,22 +284,6 @@
               "CDC_ASC_001",
               "WHO_BENCH_001"
             ]
-          },
-          "markers": [
-            {
-              "marker_id": "M_ELONGATED_SHAPE",
-              "name": "elongated_shape",
-              "diagnostic_value": "supporting",
-              "allowed_states": [
-                "present",
-                "absent",
-                "unobservable",
-                "not_detected"
-              ],
-              "evidence": [
-                "CDC_ASC_001",
-                "WHO_BENCH_001"
-              ]
             },
             {
               "marker_id": "M_REFRACTILE_GRANULES",
@@ -316,20 +300,6 @@
                 "WHO_BENCH_001"
               ]
             },
-            {
-              "marker_id": "M_THINNER_SHELL_UNFERTILIZED",
-              "name": "thinner_shell_than_fertilized_egg",
-              "diagnostic_value": "supporting",
-              "allowed_states": [
-                "present",
-                "absent",
-                "unobservable",
-                "not_detected"
-              ],
-              "evidence": [
-                "CDC_ASC_001",
-                "WHO_BENCH_001"
-              ]
             }
           ],
           "contradicting_markers": [
