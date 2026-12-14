@@ -223,20 +223,11 @@ with col_right:
           states,
           index=0,
       ),
-      "M_THICK_SHELL": st.selectbox(
-          "Толстая оболочка (thick_shell)", states, index=0
-      ),
       "M_THICK_SMOOTH_SHELL": st.selectbox(
           "Толстая гладкая оболочка (thick_smooth_shell)", states, index=0
       ),
-      "M_BARREL_SHAPE": st.selectbox(
-          "Бочонковидная форма (barrel_shaped_morphology)", states, index=0
-      ),
       "M_REFRACTILE_GRANULES": st.selectbox(
           "Преломляющие гранулы внутри (refractile_granules)", states, index=0
-      ),
-      "M_ELONGATED_SHAPE": st.selectbox(
-          "Вытянутая форма (elongated_shape)", states, index=0
       ),
       "M_TRANSPARENT_APPEARANCE": st.selectbox(
           "Прозрачность оболочки (transparent_appearance)", states, index=0
