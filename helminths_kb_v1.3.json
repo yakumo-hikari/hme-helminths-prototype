@@ -156,7 +156,8 @@
               "CDC_ASC_001",
               "WHO_BENCH_001"
             ]
-            },
+          },
+          "markers": [
             {
               "marker_id": "M_MAMMILLATED_COAT",
               "name": "mammillated_outer_layer",
@@ -176,6 +177,8 @@
               ]
             }
           ],
+            }
+          ],
           "contradicting_markers": [
             {
               "marker_id": "M_BIPOLAR_PLUGS",
@@ -187,8 +190,7 @@
                 "WHO_BENCH_001"
               ]
             }
-          ]
-        },
+          ],
         {
           "variant_id": "ASC_001_EGG_U",
           "name": "unfertilized_egg",
