@@ -649,7 +649,7 @@
         "CDC_ENT_001",
         "CDC_MORPH_001"
       ]
-    }
+    },
   ],
   "differential_comparisons": {
     "is_target_species": false,
