@@ -282,7 +282,6 @@
             }
           ]
         }
-      ],
       "shell_coat_modifications": [
         {
           "modification_id": "MOD_DECORTICATION",
@@ -630,7 +629,6 @@
           ],
           "contradicting_markers": []
         }
-      ],
       "shell_coat_modifications": [],
       "differential_comparator_refs": [],
       "limitations": {
