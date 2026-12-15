@@ -177,16 +177,7 @@
               ]
             }
           ],
-          "contradicting_markers": [
-            {
-              "marker_id": "M_BIPOLAR_PLUGS",
-              "name": "bipolar_plugs",
-              "when_state": "present",
-              "reason": "Bipolar plugs are characteristic of Trichuris-like eggs rather than Ascaris lumbricoides.",
-              "evidence": [
-                "CDC_TRI_001",
-                "WHO_BENCH_001"
-              ]
+          "contradicting_markers": []
             }
           ]
         },
@@ -287,16 +278,7 @@
               ]
             }
           ],
-          "contradicting_markers": [
-            {
-              "marker_id": "M_BIPOLAR_PLUGS",
-              "name": "bipolar_plugs",
-              "when_state": "present",
-              "reason": "Bipolar plugs are not a feature of Ascaris lumbricoides eggs.",
-              "evidence": [
-                "CDC_TRI_001",
-                "WHO_BENCH_001"
-              ]
+          "contradicting_markers": []
             }
           ]
         }
