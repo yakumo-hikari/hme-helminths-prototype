@@ -31,36 +31,58 @@ def match_size_ranges(
     width_um: Optional[float],
     size_ranges: List[Dict[str, Any]],
 ) -> List[Dict[str, Any]]:
-  """Сравнение измеренных размеров с каждым источником отдельно."""
+  """Сравнение измерений с диапазонами каждого источника отдельно."""
   matches = []
+  measurements = {
+      "length": length_um,
+      "width": width_um,
+  }
+
   for r in size_ranges:
-    l_spec = r.get("length")
-    w_spec = r.get("width")
+    dimensions_checked = 0
+    dimensions_complete = True
+    dimensions_within_range = True
 
-    l_ok = True
-    if l_spec and length_um is not None:
-      l_min = l_spec.get("min")
-      l_max = l_spec.get("max")
-      if l_min is not None and length_um < l_min:
-        l_ok = False
-      if l_max is not None and length_um > l_max:
-        l_ok = False
+    for dimension in ("length", "width"):
+      spec = r.get(dimension)
+      if not spec:
+        continue
 
-    w_ok = True
-    if w_spec and width_um is not None:
-      w_min = w_spec.get("min")
-      w_max = w_spec.get("max")
-      if w_min is not None and width_um < w_min:
-        w_ok = False
-      if w_max is not None and width_um > w_max:
-        w_ok = False
+      min_value = spec.get("min")
+      max_value = spec.get("max")
+
+      # Нет ограничений по этому измерению
+      if min_value is None and max_value is None:
+        continue
+
+      measured_value = measurements[dimension]
+
+      # Нужное измерение отсутствует
+      if measured_value is None:
+        dimensions_complete = False
+        continue
+
+      dimensions_checked += 1
+
+      if min_value is not None and measured_value < min_value:
+        dimensions_within_range = False
+
+      if max_value is not None and measured_value > max_value:
+        dimensions_within_range = False
+
+    matched = (
+        dimensions_checked > 0
+        and dimensions_complete
+        and dimensions_within_range
+    )
 
     matches.append({
         "range_id": r["range_id"],
         "range_type": r["range_type"],
-        "matched": l_ok and w_ok,
+        "matched": matched,
         "evidence": r.get("evidence", []),
     })
+
   return matches
 
 
@@ -79,7 +101,7 @@ def evaluate_observation(
         "candidates": [],
     }
 
-  calibrated = observation.get("calibrated_scale", False)
+  calibrated = bool(observation.get("calibrated_scale", False))
   length_um = observation.get("length_um") if calibrated else None
   width_um = observation.get("width_um") if calibrated else None
   obs_markers = observation.get("markers", {})
@@ -102,6 +124,7 @@ def evaluate_observation(
       matched_evidence = []
       unobservable_markers = []
       contradictions = []
+      size_warnings = []
 
       var_markers = var.get("markers", [])
       characteristic_markers = [
@@ -172,17 +195,18 @@ def evaluate_observation(
         size_checks = match_size_ranges(
             length_um, width_um, var.get("size_ranges_um", [])
         )
-        if any(s["matched"] for s in size_checks):
-          score += 2.0
-          matched_evidence.append(
-              "Размеры укладываются в эталонный диапазон источника"
-          )
-        else:
-          contradictions.append(
-              "Измеренные размеры выходят за пределы эталонных диапазонов"
-              " варианта"
-          )
-          score -= 1.5
+        if size_checks:
+          if any(s["matched"] for s in size_checks):
+            score += 2.0
+            matched_evidence.append(
+                "Размеры укладываются в эталонный диапазон источника"
+            )
+          else:
+            score -= 1.5
+            size_warnings.append(
+                "Измеренные размеры не совпали с доступными эталонными"
+                " диапазонами."
+            )
 
       candidates.append({
           "organism_id": org["organism_id"],
@@ -193,14 +217,40 @@ def evaluate_observation(
           "matched_evidence": matched_evidence,
           "unobservable_markers": unobservable_markers,
           "contradictions": contradictions,
+          "size_warnings": size_warnings,
           "size_checks": size_checks,
           "characteristic_confirmed": characteristic_confirmed,
           "references": org.get("references", []),
       })
 
   candidates.sort(key=lambda x: x["score"], reverse=True)
-  top = candidates[0]
-  second = candidates[1] if len(candidates) > 1 else None
+
+  # Лучший вариант внутри каждого организма
+  best_by_organism: Dict[str, Dict[str, Any]] = {}
+  for candidate in candidates:
+    organism_id = candidate["organism_id"]
+    if organism_id not in best_by_organism:
+      best_by_organism[organism_id] = candidate
+
+  # Сравнение уже между разными организмами
+  organism_candidates = sorted(
+      best_by_organism.values(),
+      key=lambda x: x["score"],
+      reverse=True,
+  )
+
+  if not organism_candidates:
+    return {
+        "status": "uncertain",
+        "label": kb["uncertainty_and_abstention_policy"]["uncertain_label"],
+        "reason": "В базе знаний отсутствуют доступные варианты для сравнения.",
+        "limiting_factors": ["Нет кандидатов для оценки."],
+        "recommend_expert_review": True,
+        "candidates": [],
+    }
+
+  top = organism_candidates[0]
+  second = organism_candidates[1] if len(organism_candidates) > 1 else None
 
   # Модуль 4: верификация и запрет принудительного выбора
   if not top["characteristic_confirmed"]:
@@ -208,12 +258,14 @@ def evaluate_observation(
         "Не подтверждён ни один характерный (characteristic) маркер"
         " ведущего кандидата."
     )
-  if top["score"] < 3.0:
+  if top["score"] < 3.5:
     limiting_factors.append(
         "Недостаточно подтверждённых диагностических признаков."
     )
   if top["contradictions"]:
     limiting_factors.extend(top["contradictions"])
+  if top.get("size_warnings"):
+    limiting_factors.extend(top["size_warnings"])
   if top["unobservable_markers"]:
     limiting_factors.append(
         "Не наблюдались / не определены признаки: "
@@ -226,7 +278,8 @@ def evaluate_observation(
     )
 
   is_confident = (
-      top["characteristic_confirmed"]
+      calibrated
+      and top["characteristic_confirmed"]
       and top["score"] >= 3.5
       and len(top["contradictions"]) == 0
       and (not second or (top["score"] - second["score"]) >= 1.5)
