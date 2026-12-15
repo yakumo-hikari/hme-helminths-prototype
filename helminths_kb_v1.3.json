@@ -700,4 +700,88 @@
           "Unembryonated when passed in feces."
         ],
         "evidence": [
-          "
+          "CDC_CAP_001",
+          "WHO_BENCH_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_CAPILLARIA_AEROPHILA",
+        "scientific_name": "Capillaria aerophila",
+        "comparator_type": "differential_morphological_comparator",
+        "compared_against_organism_id": "TRI_001",
+        "size_ranges_um": [
+          {
+            "range_id": "CAP_AERO_WHO",
+            "range_type": "reference_reported_range",
+            "length": {
+              "min": 59,
+              "max": 80
+            },
+            "width": {
+              "min": 30,
+              "max": 40
+            },
+            "unit": "micrometer",
+            "source_ids": [
+              "WHO_BENCH_001"
+            ],
+            "evidence": [
+              "WHO_BENCH_001"
+            ]
+          }
+        ],
+        "distinguishing_features": [
+          "Larger egg than typical Trichuris trichiura egg.",
+          "Greyish coloration.",
+          "Thin shell.",
+          "Poorly evident bipolar prominences."
+        ],
+        "note": "Included as a morphological comparison, not as a typical intestinal helminth.",
+        "evidence": [
+          "WHO_BENCH_001"
+        ]
+      }
+    ],
+    "artifacts_and_non_parasitic_objects": [
+      {
+        "artifact_id": "ART_GENERIC_MIMIC",
+        "category": "non_target_or_artifact",
+        "handling_rule": "Do not force-match artifacts, debris, plant fibers, or ambiguous objects to ASC_001, TRI_001, or ENT_001; mark result as uncertain or non-target and recommend expert review.",
+        "evidence": []
+      }
+    ]
+  },
+  "source_registry": {
+    "CDC_ASC_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Ascariasis",
+      "url": "https://www.cdc.gov/dpdx/ascariasis/"
+    },
+    "CDC_TRI_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Trichuriasis",
+      "url": "https://www.cdc.gov/dpdx/trichuriasis/"
+    },
+    "CDC_ENT_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Enterobiasis",
+      "url": "https://www.cdc.gov/dpdx/enterobiasis/"
+    },
+    "CDC_MORPH_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Morphological Comparison of Intestinal Parasites",
+      "url": "https://www.cdc.gov/dpdx/diagnosticProcedures/stool/morphcomp.html"
+    },
+    "CDC_CAP_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Intestinal Capillariasis",
+      "url": "https://www.cdc.gov/dpdx/intestinalCapillariasis/"
+    },
+    "WHO_BENCH_001": {
+      "organization": "World Health Organization",
+      "title": "Bench Aids for the Diagnosis of Intestinal Parasites, 2nd edition",
+      "year": 2019,
+      "url": "https://www.who.int/publications/i/item/9789241515344"
+    }
+  }
+}
