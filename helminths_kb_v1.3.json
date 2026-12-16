@@ -83,6 +83,7 @@
           "developmental_status": "fertilized",
           "shape": {
             "description": "rounded",
+            "alternative_description": null,
             "diagnostic_value": "supporting",
             "evidence": [
               "CDC_ASC_001",
@@ -101,10 +102,12 @@
                 "min": 35,
                 "max": 40
               },
+              "overall_size": null,
               "unit": "micrometer",
               "source_ids": [
                 "WHO_BENCH_001"
               ],
+              "note": null,
               "evidence": [
                 "WHO_BENCH_001"
               ]
@@ -120,10 +123,12 @@
                 "min": 35,
                 "max": 45
               },
+              "overall_size": null,
               "unit": "micrometer",
               "source_ids": [
                 "CDC_MORPH_001"
               ],
+              "note": null,
               "evidence": [
                 "CDC_MORPH_001"
               ]
@@ -131,11 +136,14 @@
           ],
           "shell": {
             "thickness": "thick",
+            "surface": "mammillated",
             "outer_coat": {
               "type": "mammillated_layer",
               "default_state": "present",
-              "surface": "mammillated"
+              "surface": "mammillated",
+              "description": null
             },
+            "membranes": null,
             "evidence": [
               "CDC_ASC_001",
               "WHO_BENCH_001"
@@ -143,7 +151,9 @@
           },
           "color": {
             "description": "yellow_to_brown",
+            "alternative_description": null,
             "outer_coat_note": "Outer mammillated layer is often stained brown by bile.",
+            "polar_plugs_color": null,
             "evidence": [
               "CDC_ASC_001",
               "WHO_BENCH_001"
@@ -151,8 +161,13 @@
           },
           "internal_content": {
             "description": "Single cell or developing embryo",
+            "contents": null,
             "developmental_state": "variable",
             "segmentation": "may_be_present_during_cleavage",
+            "oncosphere_size_um": null,
+            "hooklet_count": null,
+            "hooklet_description": null,
+            "additional_features": [],
             "evidence": [
               "CDC_ASC_001",
               "WHO_BENCH_001"
@@ -162,6 +177,8 @@
             {
               "marker_id": "M_MAMMILLATED_COAT",
               "name": "mammillated_outer_layer",
+              "count": null,
+              "distribution": null,
               "diagnostic_value": "supporting",
               "allowed_states": [
                 "present",
@@ -178,7 +195,18 @@
               ]
             }
           ],
-          "contradicting_markers": []
+          "contradicting_markers": [
+            {
+              "marker_id": "M_BIPOLAR_PLUGS",
+              "name": "bipolar_plugs",
+              "when_state": "present",
+              "reason": "Bipolar plugs are characteristic of Trichuris-like eggs rather than Ascaris lumbricoides.",
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            }
+          ]
         },
         {
           "variant_id": "ASC_001_EGG_U",
@@ -187,6 +215,7 @@
           "developmental_status": "unfertilized",
           "shape": {
             "description": "elongated",
+            "alternative_description": null,
             "diagnostic_value": "supporting",
             "evidence": [
               "CDC_ASC_001",
@@ -205,10 +234,12 @@
                 "min": 38,
                 "max": 45
               },
+              "overall_size": null,
               "unit": "micrometer",
               "source_ids": [
                 "WHO_BENCH_001"
               ],
+              "note": null,
               "evidence": [
                 "WHO_BENCH_001"
               ]
@@ -221,6 +252,7 @@
                 "max": 90
               },
               "width": null,
+              "overall_size": null,
               "unit": "micrometer",
               "source_ids": [
                 "CDC_ASC_001"
@@ -233,11 +265,14 @@
           ],
           "shell": {
             "thickness": "thinner_than_fertilized_egg",
+            "surface": null,
             "outer_coat": {
               "type": "mammillated_layer",
               "default_state": "variable",
+              "surface": null,
               "description": "May have prominent projections or almost none."
             },
+            "membranes": null,
             "evidence": [
               "CDC_ASC_001",
               "WHO_BENCH_001"
@@ -245,7 +280,9 @@
           },
           "color": {
             "description": "variable",
+            "alternative_description": null,
             "outer_coat_note": "Appearance depends partly on the presence and prominence of the outer mammillated layer.",
+            "polar_plugs_color": null,
             "evidence": [
               "CDC_ASC_001",
               "WHO_BENCH_001"
@@ -255,6 +292,11 @@
             "description": "Mass of refractile granules",
             "contents": "refractile_granules",
             "developmental_state": "unfertilized",
+            "segmentation": null,
+            "oncosphere_size_um": null,
+            "hooklet_count": null,
+            "hooklet_description": null,
+            "additional_features": [],
             "evidence": [
               "CDC_ASC_001",
               "WHO_BENCH_001"
@@ -264,6 +306,8 @@
             {
               "marker_id": "M_REFRACTILE_GRANULES",
               "name": "refractile_granules",
+              "count": null,
+              "distribution": null,
               "diagnostic_value": "supporting",
               "allowed_states": [
                 "present",
@@ -271,13 +315,25 @@
                 "unobservable",
                 "not_detected"
               ],
+              "modifiable_by": [],
               "evidence": [
                 "CDC_ASC_001",
                 "WHO_BENCH_001"
               ]
             }
           ],
-          "contradicting_markers": []
+          "contradicting_markers": [
+            {
+              "marker_id": "M_BIPOLAR_PLUGS",
+              "name": "bipolar_plugs",
+              "when_state": "present",
+              "reason": "Bipolar plugs are not a feature of Ascaris lumbricoides eggs.",
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            }
+          ]
         }
       ],
       "shell_coat_modifications": [
@@ -324,342 +380,367 @@
         "CDC_MORPH_001",
         "WHO_BENCH_001"
       ]
-    }, 
-{
-  "organism_id": "HYM_NANA_001",
-  "scientific_name": "Hymenolepis nana",
-  "common_name": "Dwarf tapeworm",
-  "taxonomic_group": "Cestoda",
-  "diagnostic_stage": "egg",
-  "specimen": {
-    "preferred": "stool",
-    "methods": [
-      "direct_wet_mount",
-      "formalin_ethyl_acetate_concentration"
-    ],
-    "alternative_methods": [],
-    "collection_notes": "Concentration methods and repeated stool examinations increase the likelihood of detecting light infections.",
-    "evidence": [
-      "CDC_HYM_001"
-    ]
-  },
-  "variants": [
+    },
     {
-      "variant_id": "HYM_NANA_001_EGG",
-      "name": "embryonated_egg",
-      "is_form_of_parent_species": true,
-      "developmental_status": "embryonated_when_passed_in_stool",
-      "shape": {
-        "description": "oval",
-        "alternative_description": "round_to_nearly_round",
-        "symmetry": "approximately_symmetric",
-        "diagnostic_value": "supporting",
-        "evidence": [
-          "CDC_HYM_001",
-          "CDC_MORPH_001",
-          "WHO_SANPARA_001"
-        ]
-      },
-      "size_ranges_um": [
-        {
-          "range_id": "HYM_NANA_CDC_MORPH_001",
-          "range_type": "reference_reported_range",
-          "length": {
-            "min": 40,
-            "max": 60
-          },
-          "width": {
-            "min": 30,
-            "max": 50
-          },
-          "unit": "micrometer",
-          "source_ids": [
-            "CDC_MORPH_001"
-          ],
-          "note": "CDC morphological comparison reports a typical measurement of 47 x 37 micrometers and a range of 40-60 x 30-50 micrometers.",
-          "evidence": [
-            "CDC_MORPH_001"
-          ]
-        },
-        {
-          "range_id": "HYM_NANA_CDC_DPDX_SIZE",
-          "range_type": "reference_reported_range",
-          "length": null,
-          "width": null,
-          "overall_size": {
-            "min": 30,
-            "max": 50
-          },
-          "unit": "micrometer",
-          "source_ids": [
-            "CDC_HYM_001"
-          ],
-          "note": "CDC reports an overall size range of 30-50 micrometers without specifying separate length and width axes.",
-          "evidence": [
-            "CDC_HYM_001"
-          ]
-        },
-        {
-          "range_id": "HYM_NANA_WHO_2004_SIZE",
-          "range_type": "reference_reported_range",
-          "length": null,
-          "width": null,
-          "overall_size": {
-            "min": 30,
-            "max": 44
-          },
-          "unit": "micrometer",
-          "source_ids": [
-            "WHO_SANPARA_001"
-          ],
-          "note": "WHO Integrated Guide to Sanitary Parasitology reports 30-44 micrometers without specifying separate length and width axes.",
-          "evidence": [
-            "WHO_SANPARA_001"
-          ]
-        }
-      ],
-      "shell": {
-        "thickness": "not_quantified_in_sources",
-        "surface": "smooth",
-        "membranes": {
-          "count": 2,
-          "outer_membrane": {
-            "description": "Thin outer membrane."
-          },
-          "inner_membrane": {
-            "description": "Inner membrane with two polar thickenings or knobs."
-          },
-          "intermembrane_space": {
-            "description": "Space between the two membranes containing polar filaments and, in some descriptions, granules."
-          }
-        },
-        "evidence": [
-          "CDC_HYM_001",
-          "CDC_MORPH_001",
-          "WHO_SANPARA_001",
-          "HN_FINE_001"
-        ]
-      },
-      "color": {
-        "description": "colorless_to_almost_transparent",
-        "alternative_description": "very_pale_grey",
-        "evidence": [
-          "CDC_MORPH_001",
-          "WHO_SANPARA_001"
-        ]
-      },
-      "internal_content": {
-        "developmental_state": "embryonated",
-        "description": "Hexacanth oncosphere containing six embryonic hooklets.",
-        "contents": "hexacanth_oncosphere",
-        "oncosphere_size_um": {
-          "length": {
-            "min": 24,
-            "max": 30
-          },
-          "width": {
-            "min": 16,
-            "max": 25
-          },
-          "source_ids": [
-            "WHO_SANPARA_001"
-          ]
-        },
-        "hooklet_count": 6,
-        "hooklet_description": "Six refractile hooklets, described as arranged in a fan-like pattern.",
-        "additional_features": [
-          "Central granules may be visible."
+      "organism_id": "HYM_NANA_001",
+      "scientific_name": "Hymenolepis nana",
+      "common_name": "Dwarf tapeworm",
+      "taxonomic_group": "Cestoda",
+      "diagnostic_stage": "egg",
+      "specimen": {
+        "preferred": "stool",
+        "methods": [
+          "direct_wet_mount",
+          "formalin_ethyl_acetate_concentration"
         ],
+        "alternative_methods": [],
+        "collection_notes": "Concentration methods and repeated stool examinations increase the likelihood of detecting light infections.",
         "evidence": [
-          "CDC_HYM_001",
-          "CDC_MORPH_001",
-          "WHO_SANPARA_001"
+          "CDC_HYM_001"
         ]
       },
-      "markers": [
+      "variants": [
         {
-          "marker_id": "M_HN_POLAR_FILAMENTS",
-          "name": "polar_filaments",
-          "count": "4_to_8",
-          "distribution": "arising_from_two_opposite_polar_regions_and_extending_between_membranes",
-          "diagnostic_value": "characteristic",
-          "allowed_states": [
-            "present",
-            "absent",
-            "unobservable",
-            "not_detected"
+          "variant_id": "HYM_NANA_001_EGG",
+          "name": "embryonated_egg",
+          "is_form_of_parent_species": true,
+          "developmental_status": "embryonated_when_passed_in_stool",
+          "shape": {
+            "description": "oval",
+            "alternative_description": "round_to_nearly_round",
+            "diagnostic_value": "supporting",
+            "evidence": [
+              "CDC_HYM_001",
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          },
+          "size_ranges_um": [
+            {
+              "range_id": "HYM_NANA_CDC_MORPH_001",
+              "range_type": "reference_reported_range",
+              "length": {
+                "min": 40,
+                "max": 60
+              },
+              "width": {
+                "min": 30,
+                "max": 50
+              },
+              "overall_size": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_MORPH_001"
+              ],
+              "note": "CDC morphological comparison reports a typical measurement of 47 x 37 micrometers and a range of 40-60 x 30-50 micrometers.",
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            },
+            {
+              "range_id": "HYM_NANA_CDC_DPDX_SIZE",
+              "range_type": "reference_reported_range",
+              "length": null,
+              "width": null,
+              "overall_size": {
+                "min": 30,
+                "max": 50
+              },
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_HYM_001"
+              ],
+              "note": "CDC reports an overall size range of 30-50 micrometers without specifying separate length and width axes.",
+              "evidence": [
+                "CDC_HYM_001"
+              ]
+            },
+            {
+              "range_id": "HYM_NANA_WHO_2004_SIZE",
+              "range_type": "reference_reported_range",
+              "length": null,
+              "width": null,
+              "overall_size": {
+                "min": 30,
+                "max": 44
+              },
+              "unit": "micrometer",
+              "source_ids": [
+                "WHO_SANPARA_001"
+              ],
+              "note": "WHO Integrated Guide to Sanitary Parasitology reports 30-44 micrometers without specifying separate length and width axes.",
+              "evidence": [
+                "WHO_SANPARA_001"
+              ]
+            }
           ],
-          "evidence": [
-            "CDC_HYM_001",
-            "CDC_MORPH_001",
-            "HN_FINE_001"
-          ]
-        },
-        {
-          "marker_id": "M_HN_POLAR_KNOBS",
-          "name": "polar_knobs_or_thickenings",
-          "count": 2,
-          "distribution": "one_at_each_opposite_pole_of_inner_membrane",
-          "diagnostic_value": "characteristic",
-          "allowed_states": [
-            "present",
-            "absent",
-            "unobservable",
-            "not_detected"
+          "shell": {
+            "thickness": "not_quantified_in_sources",
+            "surface": "smooth",
+            "outer_coat": null,
+            "membranes": {
+              "count": 2,
+              "outer_membrane": {
+                "description": "Thin outer membrane."
+              },
+              "inner_membrane": {
+                "description": "Inner membrane with two polar thickenings or knobs."
+              },
+              "intermembrane_space": {
+                "description": "Space between the two membranes containing polar filaments and, in some descriptions, granules."
+              }
+            },
+            "evidence": [
+              "CDC_HYM_001",
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001",
+              "HN_FINE_001"
+            ]
+          },
+          "color": {
+            "description": "colorless_to_almost_transparent",
+            "alternative_description": "very_pale_grey",
+            "outer_coat_note": null,
+            "polar_plugs_color": null,
+            "evidence": [
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          },
+          "internal_content": {
+            "description": "Hexacanth oncosphere containing six embryonic hooklets.",
+            "contents": "hexacanth_oncosphere",
+            "developmental_state": "embryonated",
+            "segmentation": null,
+            "oncosphere_size_um": {
+              "length": {
+                "min": 24,
+                "max": 30
+              },
+              "width": {
+                "min": 16,
+                "max": 25
+              },
+              "source_ids": [
+                "WHO_SANPARA_001"
+              ]
+            },
+            "hooklet_count": 6,
+            "hooklet_description": "Six refractile hooklets, described as arranged in a fan-like pattern.",
+            "additional_features": [
+              "Central granules may be visible."
+            ],
+            "evidence": [
+              "CDC_HYM_001",
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          },
+          "markers": [
+            {
+              "marker_id": "M_HN_POLAR_FILAMENTS",
+              "name": "polar_filaments",
+              "count": "4_to_8",
+              "distribution": "arising_from_two_opposite_polar_regions_and_extending_between_membranes",
+              "diagnostic_value": "characteristic",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_HYM_001",
+                "CDC_MORPH_001",
+                "HN_FINE_001"
+              ]
+            },
+            {
+              "marker_id": "M_HN_POLAR_KNOBS",
+              "name": "polar_knobs_or_thickenings",
+              "count": 2,
+              "distribution": "one_at_each_opposite_pole_of_inner_membrane",
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001",
+                "HN_FINE_001"
+              ]
+            },
+            {
+              "marker_id": "M_HN_HEXACANTH_ONCOSPHERE",
+              "name": "hexacanth_oncosphere",
+              "count": null,
+              "distribution": null,
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_HYM_001",
+                "CDC_MORPH_001"
+              ]
+            },
+            {
+              "marker_id": "M_HN_SIX_HOOKLETS",
+              "name": "six_embryonic_hooklets",
+              "count": 6,
+              "distribution": null,
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_HYM_001",
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
+              ]
+            },
+            {
+              "marker_id": "M_HN_DOUBLE_MEMBRANE",
+              "name": "double_membrane",
+              "count": 2,
+              "distribution": null,
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
+              ]
+            },
+            {
+              "marker_id": "M_HN_OVAL_SHAPE",
+              "name": "oval_to_nearly_round_shape",
+              "count": null,
+              "distribution": null,
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_HYM_001",
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
+              ]
+            },
+            {
+              "marker_id": "M_HN_SMOOTH_SHELL",
+              "name": "smooth_shell_surface",
+              "count": null,
+              "distribution": null,
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "WHO_SANPARA_001"
+              ]
+            },
+            {
+              "marker_id": "M_HN_INTERMEMBRANE_GRANULES",
+              "name": "intermembrane_granules",
+              "count": null,
+              "distribution": null,
+              "diagnostic_value": "contextual",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "WHO_SANPARA_001"
+              ]
+            },
+            {
+              "marker_id": "M_HN_COLORLESS_APPEARANCE",
+              "name": "colorless_or_translucent_appearance",
+              "count": null,
+              "distribution": null,
+              "diagnostic_value": "contextual",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
+              ]
+            }
           ],
-          "evidence": [
-            "CDC_MORPH_001",
-            "WHO_SANPARA_001",
-            "HN_FINE_001"
-          ]
-        },
-        {
-          "marker_id": "M_HN_HEXACANTH_ONCOSPHERE",
-          "name": "hexacanth_oncosphere",
-          "diagnostic_value": "supporting",
-          "allowed_states": [
-            "present",
-            "absent",
-            "unobservable",
-            "not_detected"
-          ],
-          "evidence": [
-            "CDC_HYM_001",
-            "CDC_MORPH_001"
-          ]
-        },
-        {
-          "marker_id": "M_HN_SIX_HOOKLETS",
-          "name": "six_embryonic_hooklets",
-          "count": 6,
-          "diagnostic_value": "supporting",
-          "allowed_states": [
-            "present",
-            "absent",
-            "unobservable",
-            "not_detected"
-          ],
-          "evidence": [
-            "CDC_HYM_001",
-            "CDC_MORPH_001",
-            "WHO_SANPARA_001"
-          ]
-        },
-        {
-          "marker_id": "M_HN_DOUBLE_MEMBRANE",
-          "name": "double_membrane",
-          "count": 2,
-          "diagnostic_value": "supporting",
-          "allowed_states": [
-            "present",
-            "absent",
-            "unobservable",
-            "not_detected"
-          ],
-          "evidence": [
-            "CDC_MORPH_001",
-            "WHO_SANPARA_001"
-          ]
-        },
-        {
-          "marker_id": "M_HN_OVAL_SHAPE",
-          "name": "oval_to_nearly_round_shape",
-          "diagnostic_value": "supporting",
-          "allowed_states": [
-            "present",
-            "absent",
-            "unobservable",
-            "not_detected"
-          ],
-          "evidence": [
-            "CDC_HYM_001",
-            "CDC_MORPH_001",
-            "WHO_SANPARA_001"
-          ]
-        },
-        {
-          "marker_id": "M_HN_SMOOTH_SHELL",
-          "name": "smooth_shell_surface",
-          "diagnostic_value": "supporting",
-          "allowed_states": [
-            "present",
-            "absent",
-            "unobservable",
-            "not_detected"
-          ],
-          "evidence": [
-            "WHO_SANPARA_001"
-          ]
-        },
-        {
-          "marker_id": "M_HN_INTERMEMBRANE_GRANULES",
-          "name": "intermembrane_granules",
-          "diagnostic_value": "contextual",
-          "allowed_states": [
-            "present",
-            "absent",
-            "unobservable",
-            "not_detected"
-          ],
-          "evidence": [
-            "WHO_SANPARA_001"
-          ]
-        },
-        {
-          "marker_id": "M_HN_COLORLESS_APPEARANCE",
-          "name": "colorless_or_translucent_appearance",
-          "diagnostic_value": "contextual",
-          "allowed_states": [
-            "present",
-            "absent",
-            "unobservable",
-            "not_detected"
-          ],
-          "evidence": [
-            "CDC_MORPH_001",
-            "WHO_SANPARA_001"
-          ]
+          "contradicting_markers": []
         }
       ],
-      "contradicting_markers": []
-    }
-  ],
-  "shell_coat_modifications": [],
-  "differential_comparator_refs": [
-    "COMP_HYMENOLEPIS_DIMINUTA",
-    "COMP_TAENIA_SPP",
-    "COMP_DIPYLIDIUM_CANINUM"
-  ],
-  "limitations": {
-    "diagnostic_method": [
-      "Diagnosis depends on demonstration of eggs in stool specimens.",
-      "Concentration techniques and repeated stool examinations increase the likelihood of detecting light infections."
-    ],
-    "morphological_identification": [
-      "Egg size ranges differ between published sources and must remain source-specific.",
-      "The six-hooked oncosphere is not specific to Hymenolepis nana.",
-      "Polar filaments are the most useful differential morphological feature.",
-      "Hymenolepis diminuta eggs also contain a six-hooked oncosphere but lack polar filaments."
-    ],
-    "image_interpretation": [
-      "Polar filaments may be difficult to visualize when the intermembrane space is poorly resolved.",
-      "The absence of visible filaments must not be interpreted as true absence unless the relevant structures are adequately visualized.",
-      "Hooklets may not all be visible in a single focal plane.",
-      "Low resolution and poor contrast can prevent reliable assessment of the inner membrane and polar structures.",
-      "CDC documents distortion of eggs in zinc PVA-preserved trichrome preparations; such images should not be treated as ideal morphology references."
-    ],
-    "taxonomic_identification": [
-      "Hymenolepis nana var. fraterna is described as morphologically identical to H. nana and cannot be distinguished by egg morphology alone.",
-      "Morphological identification of the egg should not be used to establish the host origin of morphologically identical forms."
-    ]
-  },
-  "references": [
-    "CDC_HYM_001",
-    "CDC_MORPH_001",
-    "WHO_SANPARA_001",
-    "HN_FINE_001"
-  ]
-},
+      "shell_coat_modifications": [],
+      "differential_comparator_refs": [
+        "COMP_HYMENOLEPIS_DIMINUTA",
+        "COMP_TAENIA_SPP",
+        "COMP_DIPYLIDIUM_CANINUM"
+      ],
+      "limitations": {
+        "diagnostic_method": [
+          "Diagnosis depends on demonstration of eggs in stool specimens.",
+          "Concentration techniques and repeated stool examinations increase the likelihood of detecting light infections."
+        ],
+        "morphological_identification": [
+          "Egg size ranges differ between published sources and must remain source-specific.",
+          "The six-hooked oncosphere is not specific to Hymenolepis nana.",
+          "Polar filaments are the most useful differential morphological feature.",
+          "Hymenolepis diminuta eggs also contain a six-hooked oncosphere but lack polar filaments."
+        ],
+        "image_interpretation": [
+          "Polar filaments may be difficult to visualize when the intermembrane space is poorly resolved.",
+          "The absence of visible filaments must not be interpreted as true absence unless the relevant structures are adequately visualized.",
+          "Hooklets may not all be visible in a single focal plane.",
+          "Low resolution and poor contrast can prevent reliable assessment of the inner membrane and polar structures.",
+          "CDC documents distortion of eggs in zinc PVA-preserved trichrome preparations; such images should not be treated as ideal morphology references."
+        ],
+        "taxonomic_identification": [
+          "Hymenolepis nana var. fraterna is described as morphologically identical to H. nana and cannot be distinguished by egg morphology alone.",
+          "Morphological identification of the egg should not be used to establish the host origin of morphologically identical forms."
+        ]
+      },
+      "references": [
+        "CDC_HYM_001",
+        "CDC_MORPH_001",
+        "WHO_SANPARA_001",
+        "HN_FINE_001"
+      ]
+    },
     {
       "organism_id": "TRI_001",
       "scientific_name": "Trichuris trichiura",
@@ -705,11 +786,13 @@
                 "min": 20,
                 "max": 25
               },
+              "overall_size": null,
               "unit": "micrometer",
               "source_ids": [
                 "CDC_TRI_001",
                 "WHO_BENCH_001"
               ],
+              "note": null,
               "evidence": [
                 "CDC_TRI_001",
                 "WHO_BENCH_001"
@@ -726,6 +809,7 @@
                 "min": 20,
                 "max": 29
               },
+              "overall_size": null,
               "unit": "micrometer",
               "source_ids": [
                 "CDC_MORPH_001"
@@ -739,6 +823,8 @@
           "shell": {
             "thickness": "thick",
             "surface": "smooth",
+            "outer_coat": null,
+            "membranes": null,
             "evidence": [
               "CDC_TRI_001",
               "WHO_BENCH_001"
@@ -746,6 +832,8 @@
           },
           "color": {
             "description": "yellow_to_brown",
+            "alternative_description": null,
+            "outer_coat_note": null,
             "polar_plugs_color": "colorless",
             "evidence": [
               "CDC_TRI_001",
@@ -753,8 +841,14 @@
             ]
           },
           "internal_content": {
-            "developmental_state": "unembryonated",
             "description": "Unembryonated egg contents",
+            "contents": null,
+            "developmental_state": "unembryonated",
+            "segmentation": null,
+            "oncosphere_size_um": null,
+            "hooklet_count": null,
+            "hooklet_description": null,
+            "additional_features": [],
             "evidence": [
               "CDC_TRI_001",
               "WHO_BENCH_001"
@@ -773,6 +867,7 @@
                 "unobservable",
                 "not_detected"
               ],
+              "modifiable_by": [],
               "evidence": [
                 "CDC_TRI_001",
                 "WHO_BENCH_001"
@@ -781,6 +876,8 @@
             {
               "marker_id": "M_THICK_SMOOTH_SHELL",
               "name": "thick_smooth_shell",
+              "count": null,
+              "distribution": null,
               "diagnostic_value": "supporting",
               "allowed_states": [
                 "present",
@@ -788,6 +885,7 @@
                 "unobservable",
                 "not_detected"
               ],
+              "modifiable_by": [],
               "evidence": [
                 "CDC_TRI_001",
                 "WHO_BENCH_001"
@@ -849,7 +947,7 @@
           "developmental_status": "usually_partially_embryonated_when_shed",
           "shape": {
             "description": "elongated_to_oval",
-            "symmetry": "asymmetrical",
+            "alternative_description": null,
             "diagnostic_value": "characteristic",
             "evidence": [
               "CDC_ENT_001",
@@ -877,10 +975,12 @@
                 "min": 20,
                 "max": 30
               },
+              "overall_size": null,
               "unit": "micrometer",
               "source_ids": [
                 "CDC_ENT_001"
               ],
+              "note": null,
               "evidence": [
                 "CDC_ENT_001"
               ]
@@ -893,6 +993,7 @@
                 "min": 20,
                 "max": 32
               },
+              "overall_size": null,
               "unit": "micrometer",
               "source_ids": [
                 "CDC_MORPH_001"
@@ -907,6 +1008,8 @@
             "thickness": "thin",
             "transparency": "transparent",
             "surface": "smooth",
+            "outer_coat": null,
+            "membranes": null,
             "evidence": [
               "CDC_ENT_001",
               "CDC_MORPH_001"
@@ -914,15 +1017,24 @@
           },
           "color": {
             "description": "colorless_or_transparent",
+            "alternative_description": null,
+            "outer_coat_note": null,
+            "polar_plugs_color": null,
             "evidence": [
               "CDC_ENT_001",
               "CDC_MORPH_001"
             ]
           },
           "internal_content": {
-            "developmental_state": "usually_partially_embryonated",
             "description": "Embryonic contents may be visible.",
+            "contents": null,
+            "developmental_state": "usually_partially_embryonated",
+            "segmentation": null,
+            "oncosphere_size_um": null,
+            "hooklet_count": null,
+            "hooklet_description": null,
             "additional_morphology": "CDC morphological comparison describes a C-shaped or tadpole-like embryo; do not require when image quality or orientation prevents assessment.",
+            "additional_features": [],
             "evidence": [
               "CDC_ENT_001",
               "CDC_MORPH_001"
@@ -932,6 +1044,8 @@
             {
               "marker_id": "M_UNILATERAL_FLATTENING",
               "name": "unilateral_flattening",
+              "count": null,
+              "distribution": null,
               "diagnostic_value": "characteristic",
               "allowed_states": [
                 "present",
@@ -939,6 +1053,7 @@
                 "unobservable",
                 "not_detected"
               ],
+              "modifiable_by": [],
               "evidence": [
                 "CDC_ENT_001",
                 "CDC_MORPH_001"
@@ -947,6 +1062,8 @@
             {
               "marker_id": "M_ASYMMETRICAL_OVAL",
               "name": "asymmetrical_elongated_oval_shape",
+              "count": null,
+              "distribution": null,
               "diagnostic_value": "characteristic",
               "allowed_states": [
                 "present",
@@ -954,6 +1071,7 @@
                 "unobservable",
                 "not_detected"
               ],
+              "modifiable_by": [],
               "evidence": [
                 "CDC_ENT_001",
                 "CDC_MORPH_001"
@@ -1001,6 +1119,101 @@
         "interpretation": "Do not assign species-level certainty from egg morphology alone.",
         "evidence": [
           "CDC_ASC_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_HYMENOLEPIS_DIMINUTA",
+        "scientific_name": "Hymenolepis diminuta",
+        "comparator_type": "differential_morphological_comparator",
+        "compared_against_organism_id": "HYM_NANA_001",
+        "size_ranges_um": [
+          {
+            "range_id": "HYM_DIM_CDC_MORPH",
+            "range_type": "reference_reported_range",
+            "length": {
+              "min": 70,
+              "max": 86
+            },
+            "width": {
+              "min": 60,
+              "max": 80
+            },
+            "unit": "micrometer",
+            "source_ids": [
+              "CDC_MORPH_001"
+            ],
+            "evidence": [
+              "CDC_MORPH_001"
+            ]
+          }
+        ],
+        "distinguishing_features": [
+          "Larger than typical Hymenolepis nana egg.",
+          "Outer membrane is striated.",
+          "Inner membrane is thin.",
+          "Six-hooked oncosphere is present.",
+          "Polar filaments are absent.",
+          "Polar structures are rudimentary."
+        ],
+        "interpretation": "The absence of polar filaments and larger egg dimensions support Hymenolepis diminuta when the relevant structures are adequately observable.",
+        "evidence": [
+          "CDC_HYM_001",
+          "CDC_MORPH_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_TAENIA_SPP",
+        "scientific_name": "Taenia spp.",
+        "comparator_type": "differential_morphological_comparator",
+        "compared_against_organism_id": "HYM_NANA_001",
+        "distinguishing_features": [
+          "Spherical egg.",
+          "Thick radially striated embryophore.",
+          "Six-hooked oncosphere.",
+          "Polar filaments are not described as a characteristic feature.",
+          "Eggs of Taenia solium and Taenia saginata are morphologically indistinguishable."
+        ],
+        "interpretation": "Radially striated embryophore and absence of characteristic Hymenolepis polar filaments support Taenia spp. identification.",
+        "evidence": [
+          "CDC_MORPH_001",
+          "WHO_SANPARA_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_DIPYLIDIUM_CANINUM",
+        "scientific_name": "Dipylidium caninum",
+        "comparator_type": "differential_morphological_comparator",
+        "compared_against_organism_id": "HYM_NANA_001",
+        "size_ranges_um": [
+          {
+            "range_id": "DIP_CAN_CDC_MORPH",
+            "range_type": "reference_reported_range",
+            "length": {
+              "min": 31,
+              "max": 50
+            },
+            "width": {
+              "min": 27,
+              "max": 48
+            },
+            "unit": "micrometer",
+            "source_ids": [
+              "CDC_MORPH_001"
+            ],
+            "evidence": [
+              "CDC_MORPH_001"
+            ]
+          }
+        ],
+        "distinguishing_features": [
+          "Eggs are commonly enclosed in egg packets.",
+          "Multiple eggs may be present within one capsule.",
+          "Six-hooked oncosphere is present.",
+          "Individual eggs may be released when egg packets rupture."
+        ],
+        "interpretation": "The presence of multiple eggs enclosed in a common capsule is an important distinguishing feature.",
+        "evidence": [
+          "CDC_MORPH_001"
         ]
       },
       {
@@ -1082,7 +1295,7 @@
       {
         "artifact_id": "ART_GENERIC_MIMIC",
         "category": "non_target_or_artifact",
-        "handling_rule": "Do not force-match artifacts, debris, plant fibers, or ambiguous objects to ASC_001, TRI_001, or ENT_001; mark result as uncertain or non-target and recommend expert review.",
+        "handling_rule": "Do not force-match artifacts, debris, plant fibers, or ambiguous objects to ASC_001, HYM_NANA_001, TRI_001, or ENT_001; mark result as uncertain or non-target and recommend expert review.",
         "evidence": []
       }
     ]
@@ -1092,6 +1305,11 @@
       "organization": "Centers for Disease Control and Prevention",
       "title": "DPDx - Ascariasis",
       "url": "https://www.cdc.gov/dpdx/ascariasis/"
+    },
+    "CDC_HYM_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Hymenolepiasis",
+      "url": "https://www.cdc.gov/dpdx/hymenolepiasis/index.html"
     },
     "CDC_TRI_001": {
       "organization": "Centers for Disease Control and Prevention",
@@ -1119,28 +1337,26 @@
       "year": 2019,
       "url": "https://www.who.int/publications/i/item/9789241515344"
     },
-  "CDC_HYM_001": {
-    "organization": "Centers for Disease Control and Prevention",
-    "title": "DPDx - Hymenolepiasis",
-    "url": "https://www.cdc.gov/dpdx/hymenolepiasis/index.html"
-  },
-  "WHO_SANPARA_001": {
-    "organization": "World Health Organization, Regional Office for the Eastern Mediterranean",
-    "title": "Integrated Guide to Sanitary Parasitology",
-    "year": 2004,
-    "url": "https://iris.who.int/bitstream/handle/10665/116408/dsa606.pdf"
-  },
-  "HN_FINE_001": {
-    "organization": "Cambridge University Press",
-    "authors": "Authors of the article on the fine structure of Hymenolepis nana embryonic envelopes",
-    "title": "Hymenolepis nana: the fine structure of the embryonic envelopes",
-    "journal": "Parasitology",
-    "year": 1981,
-    "volume": 82,
-    "issue": 3,
-    "pages": "429-443",
-    "doi": "10.1017/S0031182000066968",
-    "url": "https://doi.org/10.1017/S0031182000066968"
+    "WHO_SANPARA_001": {
+      "organization": "World Health Organization, Regional Office for the Eastern Mediterranean",
+      "title": "Integrated Guide to Sanitary Parasitology",
+      "year": 2004,
+      "url": "https://iris.who.int/bitstream/handle/10665/116408/dsa606.pdf"
+    },
+    "HN_FINE_001": {
+      "organization": "Cambridge University Press",
+      "authors": [
+        "I. Fairweather",
+        "L. T. Threadgold"
+      ],
+      "title": "Hymenolepis nana: the fine structure of the embryonic envelopes",
+      "journal": "Parasitology",
+      "year": 1981,
+      "volume": 82,
+      "issue": 3,
+      "pages": "429-443",
+      "doi": "10.1017/S0031182000066968",
+      "url": "https://doi.org/10.1017/S0031182000066968"
+    }
   }
-}
 }
