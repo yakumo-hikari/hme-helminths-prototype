@@ -5,6 +5,7 @@
     "target_organisms_only": true,
     "allowed_organism_ids": [
       "ASC_001",
+      "HYM_NANA_001",
       "TRI_001",
       "ENT_001"
     ],
@@ -323,8 +324,7 @@
         "CDC_MORPH_001",
         "WHO_BENCH_001"
       ]
-    },
-    
+    }, 
 {
   "organism_id": "HYM_NANA_001",
   "scientific_name": "Hymenolepis nana",
