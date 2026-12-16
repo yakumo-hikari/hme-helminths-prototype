@@ -324,6 +324,342 @@
         "WHO_BENCH_001"
       ]
     },
+    
+{
+  "organism_id": "HYM_NANA_001",
+  "scientific_name": "Hymenolepis nana",
+  "common_name": "Dwarf tapeworm",
+  "taxonomic_group": "Cestoda",
+  "diagnostic_stage": "egg",
+  "specimen": {
+    "preferred": "stool",
+    "methods": [
+      "direct_wet_mount",
+      "formalin_ethyl_acetate_concentration"
+    ],
+    "alternative_methods": [],
+    "collection_notes": "Concentration methods and repeated stool examinations increase the likelihood of detecting light infections.",
+    "evidence": [
+      "CDC_HYM_001"
+    ]
+  },
+  "variants": [
+    {
+      "variant_id": "HYM_NANA_001_EGG",
+      "name": "embryonated_egg",
+      "is_form_of_parent_species": true,
+      "developmental_status": "embryonated_when_passed_in_stool",
+      "shape": {
+        "description": "oval",
+        "alternative_description": "round_to_nearly_round",
+        "symmetry": "approximately_symmetric",
+        "diagnostic_value": "supporting",
+        "evidence": [
+          "CDC_HYM_001",
+          "CDC_MORPH_001",
+          "WHO_SANPARA_001"
+        ]
+      },
+      "size_ranges_um": [
+        {
+          "range_id": "HYM_NANA_CDC_MORPH_001",
+          "range_type": "reference_reported_range",
+          "length": {
+            "min": 40,
+            "max": 60
+          },
+          "width": {
+            "min": 30,
+            "max": 50
+          },
+          "unit": "micrometer",
+          "source_ids": [
+            "CDC_MORPH_001"
+          ],
+          "note": "CDC morphological comparison reports a typical measurement of 47 x 37 micrometers and a range of 40-60 x 30-50 micrometers.",
+          "evidence": [
+            "CDC_MORPH_001"
+          ]
+        },
+        {
+          "range_id": "HYM_NANA_CDC_DPDX_SIZE",
+          "range_type": "reference_reported_range",
+          "length": null,
+          "width": null,
+          "overall_size": {
+            "min": 30,
+            "max": 50
+          },
+          "unit": "micrometer",
+          "source_ids": [
+            "CDC_HYM_001"
+          ],
+          "note": "CDC reports an overall size range of 30-50 micrometers without specifying separate length and width axes.",
+          "evidence": [
+            "CDC_HYM_001"
+          ]
+        },
+        {
+          "range_id": "HYM_NANA_WHO_2004_SIZE",
+          "range_type": "reference_reported_range",
+          "length": null,
+          "width": null,
+          "overall_size": {
+            "min": 30,
+            "max": 44
+          },
+          "unit": "micrometer",
+          "source_ids": [
+            "WHO_SANPARA_001"
+          ],
+          "note": "WHO Integrated Guide to Sanitary Parasitology reports 30-44 micrometers without specifying separate length and width axes.",
+          "evidence": [
+            "WHO_SANPARA_001"
+          ]
+        }
+      ],
+      "shell": {
+        "thickness": "not_quantified_in_sources",
+        "surface": "smooth",
+        "membranes": {
+          "count": 2,
+          "outer_membrane": {
+            "description": "Thin outer membrane."
+          },
+          "inner_membrane": {
+            "description": "Inner membrane with two polar thickenings or knobs."
+          },
+          "intermembrane_space": {
+            "description": "Space between the two membranes containing polar filaments and, in some descriptions, granules."
+          }
+        },
+        "evidence": [
+          "CDC_HYM_001",
+          "CDC_MORPH_001",
+          "WHO_SANPARA_001",
+          "HN_FINE_001"
+        ]
+      },
+      "color": {
+        "description": "colorless_to_almost_transparent",
+        "alternative_description": "very_pale_grey",
+        "evidence": [
+          "CDC_MORPH_001",
+          "WHO_SANPARA_001"
+        ]
+      },
+      "internal_content": {
+        "developmental_state": "embryonated",
+        "description": "Hexacanth oncosphere containing six embryonic hooklets.",
+        "contents": "hexacanth_oncosphere",
+        "oncosphere_size_um": {
+          "length": {
+            "min": 24,
+            "max": 30
+          },
+          "width": {
+            "min": 16,
+            "max": 25
+          },
+          "source_ids": [
+            "WHO_SANPARA_001"
+          ]
+        },
+        "hooklet_count": 6,
+        "hooklet_description": "Six refractile hooklets, described as arranged in a fan-like pattern.",
+        "additional_features": [
+          "Central granules may be visible."
+        ],
+        "evidence": [
+          "CDC_HYM_001",
+          "CDC_MORPH_001",
+          "WHO_SANPARA_001"
+        ]
+      },
+      "markers": [
+        {
+          "marker_id": "M_HN_POLAR_FILAMENTS",
+          "name": "polar_filaments",
+          "count": "4_to_8",
+          "distribution": "arising_from_two_opposite_polar_regions_and_extending_between_membranes",
+          "diagnostic_value": "characteristic",
+          "allowed_states": [
+            "present",
+            "absent",
+            "unobservable",
+            "not_detected"
+          ],
+          "evidence": [
+            "CDC_HYM_001",
+            "CDC_MORPH_001",
+            "HN_FINE_001"
+          ]
+        },
+        {
+          "marker_id": "M_HN_POLAR_KNOBS",
+          "name": "polar_knobs_or_thickenings",
+          "count": 2,
+          "distribution": "one_at_each_opposite_pole_of_inner_membrane",
+          "diagnostic_value": "characteristic",
+          "allowed_states": [
+            "present",
+            "absent",
+            "unobservable",
+            "not_detected"
+          ],
+          "evidence": [
+            "CDC_MORPH_001",
+            "WHO_SANPARA_001",
+            "HN_FINE_001"
+          ]
+        },
+        {
+          "marker_id": "M_HN_HEXACANTH_ONCOSPHERE",
+          "name": "hexacanth_oncosphere",
+          "diagnostic_value": "supporting",
+          "allowed_states": [
+            "present",
+            "absent",
+            "unobservable",
+            "not_detected"
+          ],
+          "evidence": [
+            "CDC_HYM_001",
+            "CDC_MORPH_001"
+          ]
+        },
+        {
+          "marker_id": "M_HN_SIX_HOOKLETS",
+          "name": "six_embryonic_hooklets",
+          "count": 6,
+          "diagnostic_value": "supporting",
+          "allowed_states": [
+            "present",
+            "absent",
+            "unobservable",
+            "not_detected"
+          ],
+          "evidence": [
+            "CDC_HYM_001",
+            "CDC_MORPH_001",
+            "WHO_SANPARA_001"
+          ]
+        },
+        {
+          "marker_id": "M_HN_DOUBLE_MEMBRANE",
+          "name": "double_membrane",
+          "count": 2,
+          "diagnostic_value": "supporting",
+          "allowed_states": [
+            "present",
+            "absent",
+            "unobservable",
+            "not_detected"
+          ],
+          "evidence": [
+            "CDC_MORPH_001",
+            "WHO_SANPARA_001"
+          ]
+        },
+        {
+          "marker_id": "M_HN_OVAL_SHAPE",
+          "name": "oval_to_nearly_round_shape",
+          "diagnostic_value": "supporting",
+          "allowed_states": [
+            "present",
+            "absent",
+            "unobservable",
+            "not_detected"
+          ],
+          "evidence": [
+            "CDC_HYM_001",
+            "CDC_MORPH_001",
+            "WHO_SANPARA_001"
+          ]
+        },
+        {
+          "marker_id": "M_HN_SMOOTH_SHELL",
+          "name": "smooth_shell_surface",
+          "diagnostic_value": "supporting",
+          "allowed_states": [
+            "present",
+            "absent",
+            "unobservable",
+            "not_detected"
+          ],
+          "evidence": [
+            "WHO_SANPARA_001"
+          ]
+        },
+        {
+          "marker_id": "M_HN_INTERMEMBRANE_GRANULES",
+          "name": "intermembrane_granules",
+          "diagnostic_value": "contextual",
+          "allowed_states": [
+            "present",
+            "absent",
+            "unobservable",
+            "not_detected"
+          ],
+          "evidence": [
+            "WHO_SANPARA_001"
+          ]
+        },
+        {
+          "marker_id": "M_HN_COLORLESS_APPEARANCE",
+          "name": "colorless_or_translucent_appearance",
+          "diagnostic_value": "contextual",
+          "allowed_states": [
+            "present",
+            "absent",
+            "unobservable",
+            "not_detected"
+          ],
+          "evidence": [
+            "CDC_MORPH_001",
+            "WHO_SANPARA_001"
+          ]
+        }
+      ],
+      "contradicting_markers": []
+    }
+  ],
+  "shell_coat_modifications": [],
+  "differential_comparator_refs": [
+    "COMP_HYMENOLEPIS_DIMINUTA",
+    "COMP_TAENIA_SPP",
+    "COMP_DIPYLIDIUM_CANINUM"
+  ],
+  "limitations": {
+    "diagnostic_method": [
+      "Diagnosis depends on demonstration of eggs in stool specimens.",
+      "Concentration techniques and repeated stool examinations increase the likelihood of detecting light infections."
+    ],
+    "morphological_identification": [
+      "Egg size ranges differ between published sources and must remain source-specific.",
+      "The six-hooked oncosphere is not specific to Hymenolepis nana.",
+      "Polar filaments are the most useful differential morphological feature.",
+      "Hymenolepis diminuta eggs also contain a six-hooked oncosphere but lack polar filaments."
+    ],
+    "image_interpretation": [
+      "Polar filaments may be difficult to visualize when the intermembrane space is poorly resolved.",
+      "The absence of visible filaments must not be interpreted as true absence unless the relevant structures are adequately visualized.",
+      "Hooklets may not all be visible in a single focal plane.",
+      "Low resolution and poor contrast can prevent reliable assessment of the inner membrane and polar structures.",
+      "CDC documents distortion of eggs in zinc PVA-preserved trichrome preparations; such images should not be treated as ideal morphology references."
+    ],
+    "taxonomic_identification": [
+      "Hymenolepis nana var. fraterna is described as morphologically identical to H. nana and cannot be distinguished by egg morphology alone.",
+      "Morphological identification of the egg should not be used to establish the host origin of morphologically identical forms."
+    ]
+  },
+  "references": [
+    "CDC_HYM_001",
+    "CDC_MORPH_001",
+    "WHO_SANPARA_001",
+    "HN_FINE_001"
+  ]
+},
     {
       "organism_id": "TRI_001",
       "scientific_name": "Trichuris trichiura",
@@ -782,6 +1118,29 @@
       "title": "Bench Aids for the Diagnosis of Intestinal Parasites, 2nd edition",
       "year": 2019,
       "url": "https://www.who.int/publications/i/item/9789241515344"
-    }
+    },
+  "CDC_HYM_001": {
+    "organization": "Centers for Disease Control and Prevention",
+    "title": "DPDx - Hymenolepiasis",
+    "url": "https://www.cdc.gov/dpdx/hymenolepiasis/index.html"
+  },
+  "WHO_SANPARA_001": {
+    "organization": "World Health Organization, Regional Office for the Eastern Mediterranean",
+    "title": "Integrated Guide to Sanitary Parasitology",
+    "year": 2004,
+    "url": "https://iris.who.int/bitstream/handle/10665/116408/dsa606.pdf"
+  },
+  "HN_FINE_001": {
+    "organization": "Cambridge University Press",
+    "authors": "Authors of the article on the fine structure of Hymenolepis nana embryonic envelopes",
+    "title": "Hymenolepis nana: the fine structure of the embryonic envelopes",
+    "journal": "Parasitology",
+    "year": 1981,
+    "volume": 82,
+    "issue": 3,
+    "pages": "429-443",
+    "doi": "10.1017/S0031182000066968",
+    "url": "https://doi.org/10.1017/S0031182000066968"
   }
+}
 }
