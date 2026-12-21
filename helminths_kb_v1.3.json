@@ -1013,4 +1013,264 @@
         "taxonomic_identification": []
       },
       "references": [
-        "CDC_ENT_00
+        "CDC_ENT_001",
+        "CDC_MORPH_001"
+      ]
+    }
+  ],
+  "differential_comparisons": {
+    "is_target_species": false,
+    "comparators": [
+      {
+        "comparator_id": "COMP_ASCARIS_SUUM",
+        "scientific_name": "Ascaris suum",
+        "comparator_type": "closely_related_species",
+        "compared_against_organism_id": "ASC_001",
+        "distinguishing_features": [
+          "Egg morphology may overlap with Ascaris lumbricoides.",
+          "Routine egg morphology does not reliably establish species identity."
+        ],
+        "interpretation": "Do not assign species-level certainty from egg morphology alone.",
+        "evidence": [
+          "CDC_ASC_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_HYMENOLEPIS_DIMINUTA",
+        "scientific_name": "Hymenolepis diminuta",
+        "comparator_type": "differential_morphological_comparator",
+        "compared_against_organism_id": "HYM_NANA_001",
+        "size_ranges_um": [
+          {
+            "range_id": "HYM_DIM_CDC_MORPH",
+            "range_type": "reference_reported_range",
+            "length": {
+              "min": 70,
+              "max": 86
+            },
+            "width": {
+              "min": 60,
+              "max": 80
+            },
+            "unit": "micrometer",
+            "source_ids": [
+              "CDC_MORPH_001"
+            ],
+            "evidence": [
+              "CDC_MORPH_001"
+            ]
+          }
+        ],
+        "distinguishing_features": [
+          "Larger than typical Hymenolepis nana egg.",
+          "Outer membrane is striated.",
+          "Inner membrane is thin.",
+          "Six-hooked oncosphere is present.",
+          "Polar filaments are absent.",
+          "Polar structures are rudimentary."
+        ],
+        "interpretation": "The absence of polar filaments and larger egg dimensions support Hymenolepis diminuta when the relevant structures are adequately observable.",
+        "evidence": [
+          "CDC_HYM_001",
+          "CDC_MORPH_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_TAENIA_SPP",
+        "scientific_name": "Taenia spp.",
+        "comparator_type": "differential_morphological_comparator",
+        "compared_against_organism_id": "HYM_NANA_001",
+        "distinguishing_features": [
+          "Spherical egg.",
+          "Thick radially striated embryophore.",
+          "Six-hooked oncosphere.",
+          "Polar filaments are not described as a characteristic feature.",
+          "Eggs of Taenia solium and Taenia saginata are morphologically indistinguishable."
+        ],
+        "interpretation": "Radially striated embryophore and absence of characteristic Hymenolepis polar filaments support Taenia spp. identification.",
+        "evidence": [
+          "CDC_MORPH_001",
+          "WHO_SANPARA_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_DIPYLIDIUM_CANINUM",
+        "scientific_name": "Dipylidium caninum",
+        "comparator_type": "differential_morphological_comparator",
+        "compared_against_organism_id": "HYM_NANA_001",
+        "size_ranges_um": [
+          {
+            "range_id": "DIP_CAN_CDC_MORPH",
+            "range_type": "reference_reported_range",
+            "length": {
+              "min": 31,
+              "max": 50
+            },
+            "width": {
+              "min": 27,
+              "max": 48
+            },
+            "unit": "micrometer",
+            "source_ids": [
+              "CDC_MORPH_001"
+            ],
+            "evidence": [
+              "CDC_MORPH_001"
+            ]
+          }
+        ],
+        "distinguishing_features": [
+          "Eggs are commonly enclosed in egg packets.",
+          "Multiple eggs may be present within one capsule.",
+          "Six-hooked oncosphere is present.",
+          "Individual eggs may be released when egg packets rupture."
+        ],
+        "interpretation": "The presence of multiple eggs enclosed in a common capsule is an important distinguishing feature.",
+        "evidence": [
+          "CDC_MORPH_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_CAPILLARIA_PHILIPPINENSIS",
+        "scientific_name": "Capillaria philippinensis",
+        "comparator_type": "differential_morphological_comparator",
+        "compared_against_organism_id": "TRI_001",
+        "size_ranges_um": [
+          {
+            "range_id": "CAP_PHIL_CDC",
+            "range_type": "reference_reported_range",
+            "length": {
+              "min": 35,
+              "max": 45
+            },
+            "width": {
+              "min": 20,
+              "max": 25
+            },
+            "unit": "micrometer",
+            "source_ids": [
+              "CDC_CAP_001"
+            ],
+            "evidence": [
+              "CDC_CAP_001"
+            ]
+          }
+        ],
+        "distinguishing_features": [
+          "Smaller egg than typical Trichuris trichiura egg.",
+          "Striated shell.",
+          "Two flat polar prominences.",
+          "Unembryonated when passed in feces."
+        ],
+        "evidence": [
+          "CDC_CAP_001",
+          "WHO_BENCH_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_CAPILLARIA_AEROPHILA",
+        "scientific_name": "Capillaria aerophila",
+        "comparator_type": "differential_morphological_comparator",
+        "compared_against_organism_id": "TRI_001",
+        "size_ranges_um": [
+          {
+            "range_id": "CAP_AERO_WHO",
+            "range_type": "reference_reported_range",
+            "length": {
+              "min": 59,
+              "max": 80
+            },
+            "width": {
+              "min": 30,
+              "max": 40
+            },
+            "unit": "micrometer",
+            "source_ids": [
+              "WHO_BENCH_001"
+            ],
+            "evidence": [
+              "WHO_BENCH_001"
+            ]
+          }
+        ],
+        "distinguishing_features": [
+          "Larger egg than typical Trichuris trichiura egg.",
+          "Greyish coloration.",
+          "Thin shell.",
+          "Poorly evident bipolar prominences."
+        ],
+        "note": "Included as a morphological comparison, not as a typical intestinal helminth.",
+        "evidence": [
+          "WHO_BENCH_001"
+        ]
+      }
+    ],
+    "artifacts_and_non_parasitic_objects": [
+      {
+        "artifact_id": "ART_GENERIC_MIMIC",
+        "category": "non_target_or_artifact",
+        "handling_rule": "Do not force-match artifacts, debris, plant fibers, or ambiguous objects to ASC_001, HYM_NANA_001, TRI_001, or ENT_001; mark result as uncertain or non-target and recommend expert review.",
+        "evidence": []
+      }
+    ]
+  },
+  "source_registry": {
+    "CDC_ASC_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Ascariasis",
+      "url": "https://www.cdc.gov/dpdx/ascariasis/"
+    },
+    "CDC_HYM_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Hymenolepiasis",
+      "url": "https://www.cdc.gov/dpdx/hymenolepiasis/index.html"
+    },
+    "CDC_TRI_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Trichuriasis",
+      "url": "https://www.cdc.gov/dpdx/trichuriasis/"
+    },
+    "CDC_ENT_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Enterobiasis",
+      "url": "https://www.cdc.gov/dpdx/enterobiasis/"
+    },
+    "CDC_MORPH_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Morphological Comparison of Intestinal Parasites",
+      "url": "https://www.cdc.gov/dpdx/diagnosticProcedures/stool/morphcomp.html"
+    },
+    "CDC_CAP_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Intestinal Capillariasis",
+      "url": "https://www.cdc.gov/dpdx/intestinalCapillariasis/"
+    },
+    "WHO_BENCH_001": {
+      "organization": "World Health Organization",
+      "title": "Bench Aids for the Diagnosis of Intestinal Parasites, 2nd edition",
+      "year": 2019,
+      "url": "https://www.who.int/publications/i/item/9789241515344"
+    },
+    "WHO_SANPARA_001": {
+      "organization": "World Health Organization, Regional Office for the Eastern Mediterranean",
+      "title": "Integrated Guide to Sanitary Parasitology",
+      "year": 2004,
+      "url": "https://iris.who.int/bitstream/handle/10665/116408/dsa606.pdf"
+    },
+    "HN_FINE_001": {
+      "organization": "Cambridge University Press",
+      "authors": [
+        "I. Fairweather",
+        "L. T. Threadgold"
+      ],
+      "title": "Hymenolepis nana: the fine structure of the embryonic envelopes",
+      "journal": "Parasitology",
+      "year": 1981,
+      "volume": 82,
+      "issue": 3,
+      "pages": "429-443",
+      "doi": "10.1017/S0031182000066968",
+      "url": "https://doi.org/10.1017/S0031182000066968"
+    }
+  }
+}
