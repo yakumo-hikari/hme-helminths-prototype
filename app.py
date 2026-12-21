@@ -1,11 +1,12 @@
 import base64
-import json
 from datetime import datetime
+import json
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
-import streamlit as st
+
 from hme_engine import evaluate_observation, load_kb
+import streamlit as st
 
 st.set_page_config(
     page_title="HME — Прототип морфологического анализа", layout="wide"
@@ -14,6 +15,75 @@ st.title("HME — Прототип системы морфологическог
 st.caption("Режим лаборанта-оператора (этап до подключения CV-модели)")
 
 kb = load_kb("helminths_kb_v1.3.json")
+
+MARKER_LABELS_RU: Dict[str, str] = {
+    "M_BIPOLAR_PLUGS": "Биполярные пробки (bipolar_plugs)",
+    "M_MAMMILLATED_COAT": (
+        "Наружная бугристая оболочка (mammillated_outer_layer)"
+    ),
+    "M_UNILATERAL_FLATTENING": (
+        "Одностороннее уплощение контура (unilateral_flattening)"
+    ),
+    "M_ASYMMETRICAL_OVAL": (
+        "Асимметричная вытянуто-овальная форма (asymmetrical_elongated_oval_shape)"
+    ),
+    "M_THICK_SMOOTH_SHELL": (
+        "Толстая гладкая оболочка (thick_smooth_shell)"
+    ),
+    "M_REFRACTILE_GRANULES": (
+        "Преломляющие гранулы внутри (refractile_granules)"
+    ),
+    "M_HN_POLAR_FILAMENTS": (
+        "Полярные нити между оболочками (polar_filaments)"
+    ),
+    "M_HN_DOUBLE_MEMBRANE": (
+        "Двойная мембрана оболочки (double_membrane)"
+    ),
+    "M_HN_HEXACANTH_ONCOSPHERE": (
+        "Шестикрючная онкосфера (hexacanth_oncosphere)"
+    ),
+}
+
+
+def collect_kb_options(
+    kb_data: Dict[str, Any],
+) -> Tuple[List[str], List[str], List[str], List[Tuple[str, str]]]:
+  shapes: List[str] = []
+  thicknesses: List[str] = []
+  colors: List[str] = []
+  markers: List[Tuple[str, str]] = []
+  seen_markers = set()
+
+  def _add_unique(target: List[str], val: Optional[str]) -> None:
+    if val and val not in target:
+      target.append(val)
+
+  for org in kb_data.get("organisms", []):
+    for var in org.get("variants", []):
+      shape_obj = var.get("shape") or {}
+      _add_unique(shapes, shape_obj.get("description"))
+      _add_unique(shapes, shape_obj.get("alternative_description"))
+
+      shell_obj = var.get("shell") or {}
+      _add_unique(thicknesses, shell_obj.get("thickness"))
+
+      color_obj = var.get("color") or {}
+      _add_unique(colors, color_obj.get("description"))
+      _add_unique(colors, color_obj.get("alternative_description"))
+
+      for m in var.get("markers", []):
+        m_id = m.get("marker_id")
+        if m_id and m_id not in seen_markers:
+          seen_markers.add(m_id)
+          label = MARKER_LABELS_RU.get(
+              m_id, f"{m.get('name', m_id)} ({m_id})"
+          )
+          markers.append((m_id, label))
+
+  return ([""] + shapes, [""] + thicknesses, [""] + colors, markers)
+
+
+KB_SHAPES, KB_THICKNESSES, KB_COLORS, KB_MARKERS = collect_kb_options(kb)
 
 
 def _gh_config() -> Optional[Dict[str, str]]:
@@ -191,45 +261,15 @@ with col_left:
 
 with col_right:
   st.subheader("3. Наблюдаемые признаки и маркеры")
-  shape = st.selectbox(
-      "Форма объекта",
-      ["", "rounded", "elongated", "barrel_shaped", "elongated_to_oval"],
-  )
-  shell_thickness = st.selectbox(
-      "Толщина оболочки",
-      ["", "thick", "thinner_than_fertilized_egg", "thin"],
-  )
-  color = st.selectbox(
-      "Окраска",
-      ["", "yellow_to_brown", "variable", "colorless_or_transparent"],
-  )
+  shape = st.selectbox("Форма объекта", KB_SHAPES)
+  shell_thickness = st.selectbox("Толщина оболочки", KB_THICKNESSES)
+  color = st.selectbox("Окраска", KB_COLORS)
 
   st.markdown("**Диагностические маркеры (выберите состояние наблюдения):**")
   states = ["not_detected", "present", "absent", "unobservable"]
-  markers_input = {
-      "M_BIPOLAR_PLUGS": st.selectbox(
-          "Биполярные пробки (bipolar_plugs)", states, index=0
-      ),
-      "M_MAMMILLATED_COAT": st.selectbox(
-          "Наружная бугристая оболочка (mammillated_outer_layer)", states, index=0
-      ),
-      "M_UNILATERAL_FLATTENING": st.selectbox(
-          "Одностороннее уплощение контура (unilateral_flattening)",
-          states,
-          index=0,
-      ),
-      "M_ASYMMETRICAL_OVAL": st.selectbox(
-          "Асимметричная вытянуто-овальная форма (asymmetrical_elongated_oval_shape)",
-          states,
-          index=0,
-      ),
-      "M_THICK_SMOOTH_SHELL": st.selectbox(
-          "Толстая гладкая оболочка (thick_smooth_shell)", states, index=0
-      ),
-      "M_REFRACTILE_GRANULES": st.selectbox(
-          "Преломляющие гранулы внутри (refractile_granules)", states, index=0
-      ),
-  }
+  markers_input: Dict[str, str] = {}
+  for m_id, label in KB_MARKERS:
+    markers_input[m_id] = st.selectbox(label, states, index=0, key=f"mk_{m_id}")
 
   run_clicked = st.button("Запустить анализ HME", type="primary")
 
@@ -274,13 +314,19 @@ with col_right:
 
     if report["status"] == "uncertain":
       st.warning(f"Статус: НЕОПРЕДЕЛЁННЫЙ РЕЗУЛЬТАТ ({report['label']})")
-      if "reason" in report:
+      if report.get("reason"):
         st.write(report["reason"])
+      if report.get("conflicting_organisms"):
+        st.write(
+            "**Конфликтующие организмы:**",
+            ", ".join(report["conflicting_organisms"]),
+        )
     else:
       hyp = report["primary_hypothesis"]
+      v_status = report.get("variant_status", "resolved")
       st.success(
           f"Ведущая гипотеза: {hyp['scientific_name']} — {hyp['variant_name']}"
-          f" (балл: {hyp['score']})"
+          f" (балл: {hyp['score']}, вариант: {v_status})"
       )
 
     if report.get("limiting_factors"):
@@ -303,12 +349,21 @@ with col_right:
         with st.expander(
             f"{c['scientific_name']} ({c['variant_name']}) — балл {c['score']}"
         ):
-          st.write("**Совпадения:**", c["matched_evidence"] or ["нет"])
-          st.write("**Противоречия:**", c["contradictions"] or ["нет"])
+          st.write("**Совпадения:**", c.get("matched_evidence") or ["нет"])
+          st.write("**Противоречия:**", c.get("contradictions") or ["нет"])
           st.write(
-              "**Не наблюдались:**", c["unobservable_markers"] or ["нет"]
+              "**Не наблюдались (unobservable):**",
+              c.get("unobservable_markers") or ["нет"],
           )
-          st.write("**Источники:**", c["references"])
+          st.write(
+              "**Не обнаружены (not_detected):**",
+              c.get("not_detected_markers") or ["нет"],
+          )
+          st.write("**Источники:**", c.get("references", []))
+
+    if report.get("llm_payload") is not None:
+      with st.expander("Payload для Neuro-Judge / LLM (JSON)"):
+        st.json(report["llm_payload"])
 
 st.divider()
 hdr_col, sync_col = st.columns([3, 1])
@@ -352,7 +407,9 @@ else:
     if st.button("Удалить выбранные", disabled=len(selected_to_delete) == 0):
       delete_set = set(selected_to_delete)
       updated = [
-          c for c in st.session_state["saved_cases"] if c["case_id"] not in delete_set
+          c
+          for c in st.session_state["saved_cases"]
+          if c["case_id"] not in delete_set
       ]
       if persist_cases(updated, "Delete selected cases"):
         st.rerun()
@@ -376,7 +433,10 @@ else:
     status_badge = (
         "UNCERTAIN"
         if rep["status"] == "uncertain"
-        else f"{rep['primary_hypothesis']['scientific_name']} ({rep['primary_hypothesis']['score']})"
+        else (
+            f"{rep['primary_hypothesis']['scientific_name']}"
+            f" ({rep['primary_hypothesis']['score']})"
+        )
     )
 
     with st.expander(
