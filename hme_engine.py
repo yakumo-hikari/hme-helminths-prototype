@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 
 SUPPORTED_SCHEMA_VERSIONS = {"1.3"}
@@ -41,7 +41,9 @@ def validate_kb(kb: Dict[str, Any]) -> List[str]:
   source_registry = kb.get("source_registry") or {}
   diff_comps = (kb.get("differential_comparisons") or {}).get("comparators") or []
   comparator_ids = {
-      c.get("comparator_id") for c in diff_comps if isinstance(c, dict) and c.get("comparator_id")
+      c.get("comparator_id")
+      for c in diff_comps
+      if isinstance(c, dict) and c.get("comparator_id")
   }
 
   warnings: List[str] = []
@@ -186,8 +188,7 @@ def match_size_ranges(
 ) -> List[Dict[str, Any]]:
   """Сравнивает размеры с каждым диапазоном отдельно.
 
-  Не сравнивает overall_size с осями length/width: при отсутствии
-  соответствующих измерений возвращает status='not_evaluable'.
+  Статусы: matched, partial_match, outside_range, not_evaluable.
   """
   matches: List[Dict[str, Any]] = []
   measurements = {"length": length_um, "width": width_um}
@@ -199,11 +200,16 @@ def match_size_ranges(
     source_ids = r.get("source_ids", evidence)
 
     overall_spec = r.get("overall_size")
-    has_length = isinstance(r.get("length"), dict) and (
-        r["length"].get("min") is not None or r["length"].get("max") is not None
+    length_spec = r.get("length") if isinstance(r.get("length"), dict) else None
+    width_spec = r.get("width") if isinstance(r.get("width"), dict) else None
+
+    has_length = bool(
+        length_spec
+        and (length_spec.get("min") is not None or length_spec.get("max") is not None)
     )
-    has_width = isinstance(r.get("width"), dict) and (
-        r["width"].get("min") is not None or r["width"].get("max") is not None
+    has_width = bool(
+        width_spec
+        and (width_spec.get("min") is not None or width_spec.get("max") is not None)
     )
 
     if not has_length and not has_width and isinstance(overall_spec, dict):
@@ -221,15 +227,17 @@ def match_size_ranges(
     checked_axes = 0
     missing_axes = 0
     within_all_checked = True
+    is_two_sided_both_axes = True
 
-    for axis in ("length", "width"):
-      spec = r.get(axis)
-      if not isinstance(spec, dict):
+    for axis, spec in (("length", length_spec), ("width", width_spec)):
+      if not spec:
         continue
       min_val = spec.get("min")
       max_val = spec.get("max")
       if min_val is None and max_val is None:
         continue
+      if min_val is None or max_val is None:
+        is_two_sided_both_axes = False
 
       measured = measurements[axis]
       if measured is None:
@@ -242,6 +250,9 @@ def match_size_ranges(
       if max_val is not None and measured > max_val:
         within_all_checked = False
 
+    if not (has_length and has_width):
+      is_two_sided_both_axes = False
+
     if checked_axes == 0 or missing_axes > 0:
       matches.append({
           "range_id": range_id,
@@ -252,14 +263,34 @@ def match_size_ranges(
           "reason": "Недостаточно измерений по осям диапазона.",
           "evidence": evidence,
       })
+    elif not within_all_checked:
+      matches.append({
+          "range_id": range_id,
+          "range_type": range_type,
+          "source_ids": source_ids,
+          "status": "outside_range",
+          "matched": False,
+          "reason": "Измерение выходит за пределы проверяемого диапазона.",
+          "evidence": evidence,
+      })
+    elif is_two_sided_both_axes:
+      matches.append({
+          "range_id": range_id,
+          "range_type": range_type,
+          "source_ids": source_ids,
+          "status": "matched",
+          "matched": True,
+          "reason": None,
+          "evidence": evidence,
+      })
     else:
       matches.append({
           "range_id": range_id,
           "range_type": range_type,
           "source_ids": source_ids,
-          "status": "matched" if within_all_checked else "outside_range",
-          "matched": within_all_checked,
-          "reason": None,
+          "status": "partial_match",
+          "matched": False,
+          "reason": "Частичное размерное ограничение (неполные оси или односторонняя граница).",
           "evidence": evidence,
       })
 
@@ -279,18 +310,31 @@ def _collect_comparator_hints(
   for comp in diff_comps:
     if comp.get("compared_against_organism_id") != org_id:
       continue
-    size_match = None
+    size_match: Optional[bool] = None
+    size_status: Optional[str] = None
     if calibrated and (length_um is not None or width_um is not None):
       checks = match_size_ranges(
           length_um, width_um, comp.get("size_ranges_um", [])
       )
       if checks:
-        size_match = any(c["matched"] for c in checks)
+        if any(c["status"] == "matched" for c in checks):
+          size_match = True
+          size_status = "matched"
+        elif any(c["status"] == "partial_match" for c in checks):
+          size_match = False
+          size_status = "partial_match"
+        elif any(c["status"] == "outside_range" for c in checks):
+          size_match = False
+          size_status = "outside_range"
+        else:
+          size_match = False
+          size_status = "not_evaluable"
     hints.append({
         "comparator_id": comp.get("comparator_id"),
         "scientific_name": comp.get("scientific_name"),
         "comparator_type": comp.get("comparator_type"),
         "size_compatible": size_match,
+        "size_status": size_status,
         "interpretation": comp.get("interpretation", ""),
         "evidence": comp.get("evidence", []),
     })
@@ -304,6 +348,7 @@ def _build_llm_payload(
     variant_status: str,
     candidate: Optional[Dict[str, Any]],
     conflicting_organisms: List[str],
+    conflicting_evidence: List[Dict[str, Any]],
     limiting_factors: List[str],
     modifications_detected: List[Dict[str, Any]],
     comparator_hints: List[Dict[str, Any]],
@@ -326,6 +371,7 @@ def _build_llm_payload(
         "modifications_detected": modifications_detected,
         "comparator_hints": comparator_hints,
         "conflicting_organisms": conflicting_organisms,
+        "conflicting_evidence": conflicting_evidence,
         "limiting_factors": limiting_factors,
         "score": None,
         "grounding_rules": {
@@ -344,7 +390,7 @@ def _build_llm_payload(
           "evidence": s["evidence"],
       }
       for s in candidate.get("size_checks", [])
-      if s.get("status") != "not_evaluable"
+      if s.get("status") in ("matched", "partial_match")
   ]
 
   return {
@@ -367,6 +413,7 @@ def _build_llm_payload(
       "modifications_detected": modifications_detected,
       "comparator_hints": comparator_hints,
       "conflicting_organisms": conflicting_organisms,
+      "conflicting_evidence": conflicting_evidence,
       "limiting_factors": limiting_factors,
       "score": candidate["score"],
       "grounding_rules": {
@@ -387,13 +434,18 @@ def _unified_result(
     leading_hypothesis: Optional[Dict[str, Any]],
     variant_status: str,
     conflicting_organisms: List[str],
+    conflicting_evidence: List[Dict[str, Any]],
     limiting_factors: List[str],
     recommend_expert_review: bool,
     candidates: List[Dict[str, Any]],
     modifications_detected: List[Dict[str, Any]],
     comparator_hints: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
-  anchor = primary_hypothesis or leading_hypothesis
+  anchor = (
+      primary_hypothesis
+      if status == "candidate_identified"
+      else leading_hypothesis
+  )
   return {
       "status": status,
       "label": label,
@@ -403,6 +455,7 @@ def _unified_result(
       "leading_hypothesis": leading_hypothesis,
       "variant_status": variant_status,
       "conflicting_organisms": conflicting_organisms,
+      "conflicting_evidence": conflicting_evidence,
       "limiting_factors": limiting_factors,
       "recommend_expert_review": recommend_expert_review,
       "candidates": candidates,
@@ -414,6 +467,7 @@ def _unified_result(
           variant_status=variant_status,
           candidate=anchor,
           conflicting_organisms=conflicting_organisms,
+          conflicting_evidence=conflicting_evidence,
           limiting_factors=limiting_factors,
           modifications_detected=modifications_detected,
           comparator_hints=comparator_hints,
@@ -442,6 +496,7 @@ def evaluate_observation(
           leading_hypothesis=None,
           variant_status="invalid_input",
           conflicting_organisms=[],
+          conflicting_evidence=[],
           limiting_factors=[f"Недопустимое состояние маркера {m_id}: {state}."],
           recommend_expert_review=True,
           candidates=[],
@@ -449,7 +504,6 @@ def evaluate_observation(
           comparator_hints=[],
       )
 
-  # Шаг 1: контроль качества (с учётом того, требует ли кандидат внутр. структуры)
   qc_raw = observation.get("quality") or {}
   any_internal_needed = any(
       bool(org.get("requires_internal_structures_for_qc", True))
@@ -468,6 +522,7 @@ def evaluate_observation(
         leading_hypothesis=None,
         variant_status="indeterminate",
         conflicting_organisms=[],
+        conflicting_evidence=[],
         limiting_factors=qc_result["reasons"],
         recommend_expert_review=True,
         candidates=[],
@@ -491,13 +546,11 @@ def evaluate_observation(
   candidates: List[Dict[str, Any]] = []
   confirmed_char_by_org: Dict[str, List[str]] = {}
   confirmed_char_variants_by_org: Dict[str, List[str]] = {}
-  org_char_defined: Dict[str, bool] = {}
   modifications_detected: List[Dict[str, Any]] = []
 
   for org in kb.get("organisms", []):
     org_id = org["organism_id"]
     org_mods = org.get("shell_coat_modifications", [])
-    org_has_char = False
 
     for mod in org_mods:
       trig_marker = mod.get("trigger_marker_id")
@@ -522,18 +575,15 @@ def evaluate_observation(
       contradictions: List[str] = []
       size_warnings: List[str] = []
       size_not_evaluable = False
+      size_partial_matches_count = 0
 
       var_markers = var.get("markers", [])
-      if any(m.get("diagnostic_value") == "characteristic" for m in var_markers):
-        org_has_char = True
 
-      # Шаг 4 (предварительно по правилам KB): противоречащие маркеры
       for cm in var.get("contradicting_markers", []):
         m_id = cm["marker_id"]
         if obs_markers.get(m_id) == cm["when_state"]:
           contradictions.append(cm["reason"])
 
-      # Шаг 2 и 3: состояния маркеров и characteristic
       for m in var_markers:
         m_id = m["marker_id"]
         state = obs_markers.get(m_id, "not_detected")
@@ -569,7 +619,6 @@ def evaluate_observation(
         else:
           not_detected_markers.append(m["name"])
 
-      # Шаг 5: морфология и размеры
       if obs_shape and obs_shape == (var.get("shape") or {}).get("description"):
         score += 1.0
         matched_evidence.append(f"Форма совпадает: {obs_shape}")
@@ -589,20 +638,29 @@ def evaluate_observation(
         size_checks = match_size_ranges(
             length_um, width_um, var.get("size_ranges_um", [])
         )
-        evaluable_checks = [
-            s for s in size_checks if s.get("status") != "not_evaluable"
+        full_matches = [s for s in size_checks if s.get("status") == "matched"]
+        partial_matches = [
+            s for s in size_checks if s.get("status") == "partial_match"
         ]
-        if evaluable_checks:
-          if any(s["matched"] for s in evaluable_checks):
-            score += SIZE_MATCH_BONUS
-            matched_evidence.append(
-                "Размеры совпадают с одним из эталонных диапазонов источника."
-            )
-          else:
-            score += SIZE_MISMATCH_PENALTY
-            size_warnings.append(
-                "Измеренные размеры не совпали с доступными диапазонами осей."
-            )
+        outside_checks = [
+            s for s in size_checks if s.get("status") == "outside_range"
+        ]
+        size_partial_matches_count = len(partial_matches)
+
+        if full_matches:
+          score += SIZE_MATCH_BONUS
+          matched_evidence.append(
+              "Размеры полностью совпадают с эталонным диапазоном источника."
+          )
+        elif outside_checks:
+          score += SIZE_MISMATCH_PENALTY
+          size_warnings.append(
+              "Измеренные размеры вышли за пределы проверяемых диапазонов."
+          )
+        elif partial_matches:
+          matched_evidence.append(
+              "Частичное размерное соответствие (без бонуса полного диапазона)."
+          )
         elif size_checks:
           size_not_evaluable = True
       elif calibrated:
@@ -624,11 +682,10 @@ def evaluate_observation(
           "size_warnings": size_warnings,
           "size_checks": size_checks,
           "size_not_evaluable": size_not_evaluable,
+          "size_partial_matches_count": size_partial_matches_count,
           "characteristic_confirmed": len(confirmed_characteristic_markers) > 0,
           "references": org.get("references", []),
       })
-
-    org_char_defined[org_id] = org_has_char
 
   candidates.sort(key=lambda x: x["score"], reverse=True)
 
@@ -651,6 +708,7 @@ def evaluate_observation(
         leading_hypothesis=None,
         variant_status="indeterminate",
         conflicting_organisms=[],
+        conflicting_evidence=[],
         limiting_factors=["Нет кандидатов для оценки."],
         recommend_expert_review=True,
         candidates=[],
@@ -659,33 +717,51 @@ def evaluate_observation(
     )
 
   conflicting_organisms = sorted(confirmed_char_by_org.keys())
-  top_overall = organism_candidates[0]
-  hints = _collect_comparator_hints(
-      kb, top_overall["organism_id"], length_um, width_um, calibrated
-  )
 
-  # Конфликт characteristic-маркеров разных организмов
   if len(conflicting_organisms) > 1:
-    top_conf = max(
-        (c for c in organism_candidates if c["organism_id"] in conflicting_organisms),
-        key=lambda x: x["score"],
-    )
+    conflicting_evidence: List[Dict[str, Any]] = []
+    for org_id in conflicting_organisms:
+      org_cands = [c for c in candidates if c["organism_id"] == org_id]
+      best_c = max(
+          org_cands,
+          key=lambda x: (x["characteristic_confirmed"], x["score"]),
+      )
+      conflicting_evidence.append({
+          "organism_id": org_id,
+          "scientific_name": best_c["scientific_name"],
+          "variant_id": best_c["variant_id"],
+          "variant_name": best_c["variant_name"],
+          "confirmed_characteristic_markers": sorted(
+              set(confirmed_char_by_org.get(org_id, []))
+          ),
+          "confirmed_supporting_markers": best_c[
+              "confirmed_supporting_markers"
+          ],
+          "contradictions": best_c["contradictions"],
+          "score": best_c["score"],
+      })
+
     limiting_factors = list(base_limiting_factors)
     limiting_factors.append(
         "Конфликт характерных признаков разных организмов: "
         + ", ".join(conflicting_organisms)
     )
-    limiting_factors.extend(top_conf["contradictions"])
-    limiting_factors.extend(top_conf["size_warnings"])
+    for ev in conflicting_evidence:
+      limiting_factors.extend(ev["contradictions"])
+
+    hints = _collect_comparator_hints(
+        kb, conflicting_organisms[0], length_um, width_um, calibrated
+    )
     return _unified_result(
         status="uncertain",
         label=uncertain_label,
         reason="Одновременно подтверждены характерные признаки разных организмов.",
         identification_level="none",
         primary_hypothesis=None,
-        leading_hypothesis=top_conf,
+        leading_hypothesis=None,
         variant_status="indeterminate",
         conflicting_organisms=conflicting_organisms,
+        conflicting_evidence=conflicting_evidence,
         limiting_factors=limiting_factors,
         recommend_expert_review=True,
         candidates=candidates,
@@ -693,11 +769,45 @@ def evaluate_observation(
         comparator_hints=hints,
     )
 
-  # Нет подтверждённых characteristic-маркеров
   if len(conflicting_organisms) == 0:
+    max_score = organism_candidates[0]["score"]
+    tied_top = [
+        c for c in organism_candidates if c["score"] == max_score and max_score > 0
+    ]
+    is_tied = len(tied_top) > 1
+    top_overall = None if is_tied else organism_candidates[0]
+
     limiting_factors = list(base_limiting_factors)
     limiting_factors.append(
         "Не подтверждён ни один характерный (characteristic) маркер."
+    )
+    if is_tied:
+      tied_names = ", ".join(
+          f"{c['scientific_name']} ({c['organism_id']})" for c in tied_top
+      )
+      limiting_factors.append(
+          f"Равенство баллов ({max_score}) без характерного признака: {tied_names}."
+      )
+      return _unified_result(
+          status="uncertain",
+          label=uncertain_label,
+          reason="Недостаточно данных и зафиксировано равенство баллов между кандидатами.",
+          identification_level="none",
+          primary_hypothesis=None,
+          leading_hypothesis=None,
+          variant_status="indeterminate",
+          conflicting_organisms=[],
+          conflicting_evidence=[],
+          limiting_factors=limiting_factors,
+          recommend_expert_review=True,
+          candidates=candidates,
+          modifications_detected=modifications_detected,
+          comparator_hints=[],
+      )
+
+    assert top_overall is not None
+    hints = _collect_comparator_hints(
+        kb, top_overall["organism_id"], length_um, width_um, calibrated
     )
     if top_overall["organism_id"] == "ASC_001":
       limiting_factors.append(
@@ -706,10 +816,8 @@ def evaluate_observation(
     limiting_factors.extend(top_overall["contradictions"])
     limiting_factors.extend(top_overall["size_warnings"])
 
-    has_support = (
-        top_overall["score"] > 0
-        or bool(top_overall["confirmed_supporting_markers"])
-        or bool(top_overall["matched_evidence"])
+    has_support = bool(top_overall["confirmed_supporting_markers"]) or (
+        top_overall["score"] > 0 and bool(top_overall["matched_evidence"])
     )
     id_level = (
         "genus_compatible"
@@ -726,6 +834,7 @@ def evaluate_observation(
         leading_hypothesis=top_overall if has_support else None,
         variant_status="indeterminate",
         conflicting_organisms=[],
+        conflicting_evidence=[],
         limiting_factors=limiting_factors,
         recommend_expert_review=True,
         candidates=candidates,
@@ -733,7 +842,6 @@ def evaluate_observation(
         comparator_hints=hints,
     )
 
-  # Один организм с подтверждённым characteristic-маркером
   target_org_id = conflicting_organisms[0]
   org_vars = [c for c in candidates if c["organism_id"] == target_org_id]
   org_vars.sort(
@@ -777,6 +885,7 @@ def evaluate_observation(
         leading_hypothesis=selected,
         variant_status=variant_status,
         conflicting_organisms=[],
+        conflicting_evidence=[],
         limiting_factors=limiting_factors,
         recommend_expert_review=True,
         candidates=candidates,
@@ -793,6 +902,7 @@ def evaluate_observation(
       leading_hypothesis=None,
       variant_status=variant_status,
       conflicting_organisms=[],
+      conflicting_evidence=[],
       limiting_factors=limiting_factors,
       recommend_expert_review=True,
       candidates=candidates,
