@@ -43,32 +43,45 @@ def match_size_ranges(
     dimensions_complete = True
     dimensions_within_range = True
 
+    has_axis_spec = False
     for dimension in ("length", "width"):
       spec = r.get(dimension)
-      if not spec:
+      if not isinstance(spec, dict):
         continue
 
       min_value = spec.get("min")
       max_value = spec.get("max")
-
-      # Нет ограничений по этому измерению
       if min_value is None and max_value is None:
         continue
 
+      has_axis_spec = True
       measured_value = measurements[dimension]
-
-      # Нужное измерение отсутствует
       if measured_value is None:
         dimensions_complete = False
         continue
 
       dimensions_checked += 1
-
       if min_value is not None and measured_value < min_value:
         dimensions_within_range = False
-
       if max_value is not None and measured_value > max_value:
         dimensions_within_range = False
+
+    overall_spec = r.get("overall_size")
+    if not has_axis_spec and isinstance(overall_spec, dict):
+      min_value = overall_spec.get("min")
+      max_value = overall_spec.get("max")
+      if min_value is not None or max_value is not None:
+        measured_value = (
+            length_um if length_um is not None else width_um
+        )
+        if measured_value is None:
+          dimensions_complete = False
+        else:
+          dimensions_checked += 1
+          if min_value is not None and measured_value < min_value:
+            dimensions_within_range = False
+          if max_value is not None and measured_value > max_value:
+            dimensions_within_range = False
 
     matched = (
         dimensions_checked > 0
@@ -123,6 +136,7 @@ def evaluate_observation(
       score = 0.0
       matched_evidence = []
       unobservable_markers = []
+      not_detected_markers = []
       contradictions = []
       size_warnings = []
 
@@ -132,27 +146,26 @@ def evaluate_observation(
       ]
       confirmed_characteristic_count = 0
 
-      # 1. Проверка противоречащих маркеров
+      # 1. Явно противоречащие маркеры из KB
       for cm in var.get("contradicting_markers", []):
         m_id = cm["marker_id"]
         if obs_markers.get(m_id) == cm["when_state"]:
           contradictions.append(cm["reason"])
 
-      # 2. Проверка диагностических маркеров с учётом 4 состояний
+      # 2. Диагностические маркеры
       for m in var_markers:
         m_id = m["marker_id"]
         state = obs_markers.get(m_id, "not_detected")
-        weight = {"characteristic": 3.0, "supporting": 1.5}.get(
-            m["diagnostic_value"], 1.0
-        )
+        diag_val = m.get("diagnostic_value", "contextual")
+        weight = {"characteristic": 3.0, "supporting": 1.5}.get(diag_val, 0.0)
 
         if state == "present":
           score += weight
           matched_evidence.append(f"Маркер подтверждён: {m['name']} (+{weight})")
-          if m.get("diagnostic_value") == "characteristic":
+          if diag_val == "characteristic":
             confirmed_characteristic_count += 1
         elif state == "absent":
-          if m["diagnostic_value"] == "characteristic":
+          if diag_val == "characteristic":
             contradictions.append(
                 f"Отсутствует характерный признак: {m['name']}"
             )
@@ -165,10 +178,10 @@ def evaluate_observation(
                 "Бугристая оболочка отсутствует — возможна декортикация"
                 " (MOD_DECORTICATION)"
             )
-          else:
-            score -= 0.5
-        elif state in ("unobservable", "not_detected"):
+        elif state == "unobservable":
           unobservable_markers.append(m["name"])
+        else:
+          not_detected_markers.append(m["name"])
 
       has_characteristic_requirement = len(characteristic_markers) > 0
       characteristic_confirmed = (
@@ -176,20 +189,22 @@ def evaluate_observation(
           or confirmed_characteristic_count > 0
       )
 
-      # 3. Базовые морфологические признаки (форма, толщина оболочки, цвет)
-      if obs_shape and obs_shape == var["shape"]["description"]:
+      # 3. Базовые морфологические признаки
+      if obs_shape and obs_shape == var["shape"].get("description"):
         score += 1.0
         matched_evidence.append(f"Форма совпадает: {obs_shape}")
       if obs_shell_thickness and obs_shell_thickness == var["shell"].get(
           "thickness"
       ):
         score += 1.0
-        matched_evidence.append(f"Толщина оболочки совпадает: {obs_shell_thickness}")
+        matched_evidence.append(
+            f"Толщина оболочки совпадает: {obs_shell_thickness}"
+        )
       if obs_color and obs_color == var["color"].get("description"):
         score += 0.5
         matched_evidence.append(f"Цвет совпадает: {obs_color}")
 
-      # 4. Размеры (только при наличии калибровки, без смешивания источников)
+      # 4. Размеры (только при откалиброванном масштабе)
       size_checks = []
       if calibrated and (length_um is not None or width_um is not None):
         size_checks = match_size_ranges(
@@ -216,6 +231,7 @@ def evaluate_observation(
           "score": round(score, 2),
           "matched_evidence": matched_evidence,
           "unobservable_markers": unobservable_markers,
+          "not_detected_markers": not_detected_markers,
           "contradictions": contradictions,
           "size_warnings": size_warnings,
           "size_checks": size_checks,
@@ -225,14 +241,12 @@ def evaluate_observation(
 
   candidates.sort(key=lambda x: x["score"], reverse=True)
 
-  # Лучший вариант внутри каждого организма
   best_by_organism: Dict[str, Dict[str, Any]] = {}
   for candidate in candidates:
     organism_id = candidate["organism_id"]
     if organism_id not in best_by_organism:
       best_by_organism[organism_id] = candidate
 
-  # Сравнение уже между разными организмами
   organism_candidates = sorted(
       best_by_organism.values(),
       key=lambda x: x["score"],
@@ -252,7 +266,6 @@ def evaluate_observation(
   top = organism_candidates[0]
   second = organism_candidates[1] if len(organism_candidates) > 1 else None
 
-  # Модуль 4: верификация и запрет принудительного выбора
   if not top["characteristic_confirmed"]:
     limiting_factors.append(
         "Не подтверждён ни один характерный (characteristic) маркер"
@@ -266,11 +279,6 @@ def evaluate_observation(
     limiting_factors.extend(top["contradictions"])
   if top.get("size_warnings"):
     limiting_factors.extend(top["size_warnings"])
-  if top["unobservable_markers"]:
-    limiting_factors.append(
-        "Не наблюдались / не определены признаки: "
-        + ", ".join(top["unobservable_markers"])
-    )
   if second and (top["score"] - second["score"]) < 1.5 and second["score"] > 0:
     limiting_factors.append(
         f"Близкий конкурирующий кандидат: {second['scientific_name']}"
@@ -278,8 +286,7 @@ def evaluate_observation(
     )
 
   is_confident = (
-      calibrated
-      and top["characteristic_confirmed"]
+      top["characteristic_confirmed"]
       and top["score"] >= 3.5
       and len(top["contradictions"]) == 0
       and (not second or (top["score"] - second["score"]) >= 1.5)
