@@ -421,7 +421,7 @@
           "developmental_status": "embryonated_when_passed_in_stool",
           "shape": {
             "description": "oval",
-            "alternative_description": "round_to_nearly_round",
+            "alternative_description": null,
             "diagnostic_value": "supporting",
             "evidence": [
               "CDC_HYM_001",
@@ -498,7 +498,7 @@
                 "description": "Thin outer membrane."
               },
               "inner_membrane": {
-                "description": "Inner membrane with two polar thickenings or knobs."
+                "description": "Inner membrane with two polar thickenings or knobs (round-to-nearly-round contour may be noted in literature)."
               },
               "intermembrane_space": {
                 "description": "Space between the two membranes containing polar filaments and, in some descriptions, granules."
@@ -513,8 +513,8 @@
           },
           "color": {
             "description": "colorless_or_transparent",
-            "alternative_description": "very_pale_grey",
-            "outer_coat_note": null,
+            "alternative_description": null,
+            "outer_coat_note": "Very pale grey coloration is occasionally noted in reference guides.",
             "polar_plugs_color": null,
             "evidence": [
               "CDC_MORPH_001",
@@ -676,7 +676,7 @@
           "developmental_status": "unembryonated_when_passed_in_stool",
           "shape": {
             "description": "barrel_shaped",
-            "alternative_description": "lemon_shaped",
+            "alternative_description": null,
             "diagnostic_value": "supporting",
             "evidence": [
               "CDC_TRI_001",
@@ -734,6 +734,7 @@
             "surface": "smooth",
             "outer_coat": null,
             "membranes": null,
+            "note": "Literature occasionally compares this barrel-shaped morphology to a lemon-shaped synonym.",
             "evidence": [
               "CDC_TRI_001",
               "WHO_BENCH_001"
@@ -858,7 +859,7 @@
           "is_form_of_parent_species": true,
           "developmental_status": "usually_partially_embryonated_when_shed",
           "shape": {
-            "description": "elongated_to_oval",
+            "description": "elongated",
             "alternative_description": null,
             "diagnostic_value": "characteristic",
             "evidence": [
@@ -960,25 +961,6 @@
               "count": null,
               "distribution": null,
               "diagnostic_value": "characteristic",
-              "allowed_states": [
-                "present",
-                "absent",
-                "unobservable",
-                "not_detected"
-              ],
-              "modifiable_by": [],
-              "evidence": [
-                "CDC_ENT_001",
-                "CDC_MORPH_001"
-              ]
-            },
-            {
-              "marker_id": "M_ASYMMETRICAL_OVAL",
-              "name": "asymmetrical_elongated_oval_shape",
-              "label_ru": "Асимметричная вытянуто-овальная форма (asymmetrical_elongated_oval_shape)",
-              "count": null,
-              "distribution": null,
-              "diagnostic_value": "supporting",
               "allowed_states": [
                 "present",
                 "absent",
