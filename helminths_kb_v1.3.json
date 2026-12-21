@@ -489,7 +489,7 @@
             }
           ],
           "shell": {
-            "thickness": "not_quantified_in_sources",
+            "thickness": null,
             "surface": "smooth",
             "outer_coat": null,
             "membranes": {
