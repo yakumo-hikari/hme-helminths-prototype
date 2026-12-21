@@ -512,7 +512,7 @@
             ]
           },
           "color": {
-            "description": "colorless_to_almost_transparent",
+            "description": "colorless_or_transparent",
             "alternative_description": "very_pale_grey",
             "outer_coat_note": null,
             "polar_plugs_color": null,
