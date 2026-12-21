@@ -71,9 +71,7 @@ def match_size_ranges(
       min_value = overall_spec.get("min")
       max_value = overall_spec.get("max")
       if min_value is not None or max_value is not None:
-        measured_value = (
-            length_um if length_um is not None else width_um
-        )
+        measured_value = length_um if length_um is not None else width_um
         if measured_value is None:
           dimensions_complete = False
         else:
@@ -99,10 +97,55 @@ def match_size_ranges(
   return matches
 
 
+def _build_llm_payload(
+    status: str,
+    candidate: Dict[str, Any],
+    variant_status: str,
+    conflicting_organisms: List[str],
+    limiting_factors: List[str],
+) -> Dict[str, Any]:
+  """Структурированный payload для Neuro-Judge / LLM без права переоценки."""
+  size_evidence = [
+      {
+          "range_id": s["range_id"],
+          "range_type": s["range_type"],
+          "matched": s["matched"],
+          "evidence": s["evidence"],
+      }
+      for s in candidate.get("size_checks", [])
+      if s.get("matched")
+  ]
+  return {
+      "status": status,
+      "variant_status": variant_status,
+      "organism_id": candidate["organism_id"],
+      "variant_id": candidate["variant_id"],
+      "confirmed_characteristic_markers": candidate[
+          "confirmed_characteristic_markers"
+      ],
+      "confirmed_supporting_markers": candidate[
+          "confirmed_supporting_markers"
+      ],
+      "absent_markers": candidate["absent_markers"],
+      "unobservable_markers": candidate["unobservable_markers"],
+      "not_detected_markers": candidate["not_detected_markers"],
+      "contradictions": candidate["contradictions"],
+      "size_evidence": size_evidence,
+      "conflicting_organisms": conflicting_organisms,
+      "limiting_factors": limiting_factors,
+      "score": candidate["score"],
+      "grounding_rules": {
+          "allow_new_markers": False,
+          "allow_status_override": False,
+          "allow_confidence_upgrade": False,
+      },
+  }
+
+
 def evaluate_observation(
     kb: Dict[str, Any], observation: Dict[str, Any]
 ) -> Dict[str, Any]:
-  """Модули 1–4: контроль качества, сопоставление с базой и верификация."""
+  """Модули 1–4: контроль качества, приоритет characteristic и верификация."""
   qc_result = check_image_quality(observation.get("quality", {}))
   if not qc_result["passed"]:
     return {
@@ -112,6 +155,7 @@ def evaluate_observation(
         "limiting_factors": qc_result["reasons"],
         "recommend_expert_review": True,
         "candidates": [],
+        "llm_payload": None,
     }
 
   calibrated = bool(observation.get("calibrated_scale", False))
@@ -122,29 +166,31 @@ def evaluate_observation(
   obs_shell_thickness = observation.get("shell_thickness")
   obs_color = observation.get("color")
 
-  limiting_factors = []
+  base_limiting_factors = []
   if not calibrated:
-    limiting_factors.append(
+    base_limiting_factors.append(
         "Отсутствует откалиброванный масштаб (мкм/px): сравнение размеров"
         " отключено."
     )
 
-  candidates = []
+  candidates: List[Dict[str, Any]] = []
+  confirmed_char_by_org: Dict[str, List[str]] = {}
+  confirmed_char_variants_by_org: Dict[str, List[str]] = {}
 
   for org in kb["organisms"]:
+    org_id = org["organism_id"]
     for var in org["variants"]:
       score = 0.0
       matched_evidence = []
+      confirmed_characteristic_markers = []
+      confirmed_supporting_markers = []
+      absent_markers = []
       unobservable_markers = []
       not_detected_markers = []
       contradictions = []
       size_warnings = []
 
       var_markers = var.get("markers", [])
-      characteristic_markers = [
-          m for m in var_markers if m.get("diagnostic_value") == "characteristic"
-      ]
-      confirmed_characteristic_count = 0
 
       # 1. Явно противоречащие маркеры из KB
       for cm in var.get("contradicting_markers", []):
@@ -163,31 +209,32 @@ def evaluate_observation(
           score += weight
           matched_evidence.append(f"Маркер подтверждён: {m['name']} (+{weight})")
           if diag_val == "characteristic":
-            confirmed_characteristic_count += 1
+            confirmed_characteristic_markers.append(m_id)
+            confirmed_char_by_org.setdefault(org_id, []).append(m_id)
+            confirmed_char_variants_by_org.setdefault(org_id, []).append(
+                var["variant_id"]
+            )
+          elif diag_val == "supporting":
+            confirmed_supporting_markers.append(m_id)
         elif state == "absent":
+          absent_markers.append(m_id)
           if diag_val == "characteristic":
             contradictions.append(
                 f"Отсутствует характерный признак: {m['name']}"
             )
             score -= weight
-          elif (
-              m_id == "M_MAMMILLATED_COAT"
-              and org["organism_id"] == "ASC_001"
-          ):
-            matched_evidence.append(
-                "Бугристая оболочка отсутствует — возможна декортикация"
-                " (MOD_DECORTICATION)"
-            )
+          elif diag_val == "supporting":
+            if m_id == "M_MAMMILLATED_COAT" and org_id == "ASC_001":
+              matched_evidence.append(
+                  "Бугристая оболочка отсутствует — возможна декортикация"
+                  " (MOD_DECORTICATION)"
+              )
+            else:
+              score -= 0.5
         elif state == "unobservable":
           unobservable_markers.append(m["name"])
         else:
           not_detected_markers.append(m["name"])
-
-      has_characteristic_requirement = len(characteristic_markers) > 0
-      characteristic_confirmed = (
-          not has_characteristic_requirement
-          or confirmed_characteristic_count > 0
-      )
 
       # 3. Базовые морфологические признаки
       if obs_shape and obs_shape == var["shape"].get("description"):
@@ -204,7 +251,7 @@ def evaluate_observation(
         score += 0.5
         matched_evidence.append(f"Цвет совпадает: {obs_color}")
 
-      # 4. Размеры (только при откалиброванном масштабе)
+      # 4. Размеры (дополнительное свидетельство при откалиброванном масштабе)
       size_checks = []
       if calibrated and (length_um is not None or width_um is not None):
         size_checks = match_size_ranges(
@@ -224,18 +271,21 @@ def evaluate_observation(
             )
 
       candidates.append({
-          "organism_id": org["organism_id"],
+          "organism_id": org_id,
           "scientific_name": org["scientific_name"],
           "variant_id": var["variant_id"],
           "variant_name": var["name"],
           "score": round(score, 2),
           "matched_evidence": matched_evidence,
+          "confirmed_characteristic_markers": confirmed_characteristic_markers,
+          "confirmed_supporting_markers": confirmed_supporting_markers,
+          "absent_markers": absent_markers,
           "unobservable_markers": unobservable_markers,
           "not_detected_markers": not_detected_markers,
           "contradictions": contradictions,
           "size_warnings": size_warnings,
           "size_checks": size_checks,
-          "characteristic_confirmed": characteristic_confirmed,
+          "characteristic_confirmed": len(confirmed_characteristic_markers) > 0,
           "references": org.get("references", []),
       })
 
@@ -243,9 +293,9 @@ def evaluate_observation(
 
   best_by_organism: Dict[str, Dict[str, Any]] = {}
   for candidate in candidates:
-    organism_id = candidate["organism_id"]
-    if organism_id not in best_by_organism:
-      best_by_organism[organism_id] = candidate
+    org_id = candidate["organism_id"]
+    if org_id not in best_by_organism:
+      best_by_organism[org_id] = candidate
 
   organism_candidates = sorted(
       best_by_organism.values(),
@@ -261,51 +311,130 @@ def evaluate_observation(
         "limiting_factors": ["Нет кандидатов для оценки."],
         "recommend_expert_review": True,
         "candidates": [],
+        "llm_payload": None,
     }
 
-  top = organism_candidates[0]
-  second = organism_candidates[1] if len(organism_candidates) > 1 else None
-
-  if not top["characteristic_confirmed"]:
-    limiting_factors.append(
-        "Не подтверждён ни один характерный (characteristic) маркер"
-        " ведущего кандидата."
+  # Шаг 1 приоритетной логики: конфликт characteristic между организмами
+  conflicting_organisms = sorted(confirmed_char_by_org.keys())
+  if len(conflicting_organisms) > 1:
+    top_conflicting = max(
+        (
+            c
+            for c in organism_candidates
+            if c["organism_id"] in conflicting_organisms
+        ),
+        key=lambda x: x["score"],
     )
-  if top["score"] < 3.5:
+    limiting_factors = list(base_limiting_factors)
     limiting_factors.append(
-        "Недостаточно подтверждённых диагностических признаков."
+        "Конфликт характерных признаков разных организмов: "
+        + ", ".join(conflicting_organisms)
     )
-  if top["contradictions"]:
-    limiting_factors.extend(top["contradictions"])
-  if top.get("size_warnings"):
-    limiting_factors.extend(top["size_warnings"])
-  if second and (top["score"] - second["score"]) < 1.5 and second["score"] > 0:
-    limiting_factors.append(
-        f"Близкий конкурирующий кандидат: {second['scientific_name']}"
-        f" ({second['variant_name']})."
-    )
-
-  is_confident = (
-      top["characteristic_confirmed"]
-      and top["score"] >= 3.5
-      and len(top["contradictions"]) == 0
-      and (not second or (top["score"] - second["score"]) >= 1.5)
-  )
-
-  if not is_confident:
+    limiting_factors.extend(top_conflicting["contradictions"])
+    limiting_factors.extend(top_conflicting["size_warnings"])
     return {
         "status": "uncertain",
         "label": kb["uncertainty_and_abstention_policy"]["uncertain_label"],
+        "reason": "Подтверждены характерные признаки разных организмов.",
+        "conflicting_organisms": conflicting_organisms,
+        "leading_hypothesis": top_conflicting,
+        "limiting_factors": limiting_factors,
+        "recommend_expert_review": True,
+        "candidates": candidates,
+        "llm_payload": _build_llm_payload(
+            status="uncertain",
+            candidate=top_conflicting,
+            variant_status="indeterminate",
+            conflicting_organisms=conflicting_organisms,
+            limiting_factors=limiting_factors,
+        ),
+    }
+
+  # Шаг 2: ни один characteristic не подтверждён
+  if len(conflicting_organisms) == 0:
+    top = organism_candidates[0]
+    limiting_factors = list(base_limiting_factors)
+    limiting_factors.append(
+        "Не подтверждён ни один характерный (characteristic) маркер."
+    )
+    limiting_factors.extend(top["contradictions"])
+    limiting_factors.extend(top["size_warnings"])
+    return {
+        "status": "uncertain",
+        "label": kb["uncertainty_and_abstention_policy"]["uncertain_label"],
+        "reason": "Отсутствуют подтверждённые характерные признаки.",
         "leading_hypothesis": top,
         "limiting_factors": limiting_factors,
         "recommend_expert_review": True,
         "candidates": candidates,
+        "llm_payload": _build_llm_payload(
+            status="uncertain",
+            candidate=top,
+            variant_status="indeterminate",
+            conflicting_organisms=[],
+            limiting_factors=limiting_factors,
+        ),
+    }
+
+  # Шаг 3: один организм с подтверждённым characteristic-маркером
+  target_org_id = conflicting_organisms[0]
+  org_vars = [c for c in candidates if c["organism_id"] == target_org_id]
+  # Предпочитаем вариант с подтверждённым characteristic, далее по score
+  org_vars.sort(
+      key=lambda x: (x["characteristic_confirmed"], x["score"]),
+      reverse=True,
+  )
+  selected = org_vars[0]
+
+  distinct_char_variants = set(
+      confirmed_char_variants_by_org.get(target_org_id, [])
+  )
+  variant_status = (
+      "ambiguous" if len(distinct_char_variants) > 1 else "resolved"
+  )
+
+  limiting_factors = list(base_limiting_factors)
+  if variant_status == "ambiguous":
+    limiting_factors.append(
+        "Характерные признаки подтверждают несколько вариантов одного вида: "
+        + ", ".join(sorted(distinct_char_variants))
+    )
+  if selected["contradictions"]:
+    limiting_factors.extend(selected["contradictions"])
+  if selected["size_warnings"]:
+    limiting_factors.extend(selected["size_warnings"])
+
+  if selected["contradictions"]:
+    return {
+        "status": "uncertain",
+        "label": kb["uncertainty_and_abstention_policy"]["uncertain_label"],
+        "reason": "Обнаружены противоречия у кандидата с характерным признаком.",
+        "variant_status": variant_status,
+        "leading_hypothesis": selected,
+        "limiting_factors": limiting_factors,
+        "recommend_expert_review": True,
+        "candidates": candidates,
+        "llm_payload": _build_llm_payload(
+            status="uncertain",
+            candidate=selected,
+            variant_status=variant_status,
+            conflicting_organisms=[],
+            limiting_factors=limiting_factors,
+        ),
     }
 
   return {
       "status": "candidate_identified",
-      "primary_hypothesis": top,
+      "variant_status": variant_status,
+      "primary_hypothesis": selected,
       "limiting_factors": limiting_factors,
       "recommend_expert_review": True,
       "candidates": candidates,
+      "llm_payload": _build_llm_payload(
+          status="candidate_identified",
+          candidate=selected,
+          variant_status=variant_status,
+          conflicting_organisms=[],
+          limiting_factors=limiting_factors,
+      ),
   }
