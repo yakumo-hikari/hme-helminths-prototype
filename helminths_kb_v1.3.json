@@ -257,8 +257,8 @@
               "range_id": "ASC_U_CDC_ASC",
               "range_type": "reference_reported_upper_length",
               "length": {
-                "min": null,
-                "max": 90
+                "min": 85,
+                "max": 95
               },
               "width": null,
               "overall_size": null,
@@ -273,7 +273,7 @@
             }
           ],
           "shell": {
-            "thickness": "thinner_than_fertilized_egg",
+            "thickness": null,
             "surface": null,
             "outer_coat": {
               "type": "mammillated_layer",
@@ -282,16 +282,6 @@
               "description": "May have prominent projections or almost none."
             },
             "membranes": null,
-            "evidence": [
-              "CDC_ASC_001",
-              "WHO_BENCH_001"
-            ]
-          },
-          "color": {
-            "description": "variable",
-            "alternative_description": null,
-            "outer_coat_note": "Appearance depends partly on the presence and prominence of the outer mammillated layer.",
-            "polar_plugs_color": null,
             "evidence": [
               "CDC_ASC_001",
               "WHO_BENCH_001"
