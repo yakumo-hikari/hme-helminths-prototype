@@ -196,6 +196,7 @@ def match_size_ranges(
   for r in size_ranges:
     range_id = r.get("range_id", "unknown_range")
     range_type = r.get("range_type", "unspecified")
+    measurement_origin = r.get("measurement_origin", "unspecified")
     evidence = r.get("evidence", [])
     source_ids = r.get("source_ids", evidence)
 
@@ -216,6 +217,7 @@ def match_size_ranges(
       matches.append({
           "range_id": range_id,
           "range_type": range_type,
+          "measurement_origin": measurement_origin,
           "source_ids": source_ids,
           "status": "not_evaluable",
           "matched": False,
@@ -257,6 +259,7 @@ def match_size_ranges(
       matches.append({
           "range_id": range_id,
           "range_type": range_type,
+          "measurement_origin": measurement_origin,
           "source_ids": source_ids,
           "status": "not_evaluable",
           "matched": False,
@@ -267,6 +270,7 @@ def match_size_ranges(
       matches.append({
           "range_id": range_id,
           "range_type": range_type,
+          "measurement_origin": measurement_origin,
           "source_ids": source_ids,
           "status": "outside_range",
           "matched": False,
@@ -277,6 +281,7 @@ def match_size_ranges(
       matches.append({
           "range_id": range_id,
           "range_type": range_type,
+          "measurement_origin": measurement_origin,
           "source_ids": source_ids,
           "status": "matched",
           "matched": True,
@@ -287,6 +292,7 @@ def match_size_ranges(
       matches.append({
           "range_id": range_id,
           "range_type": range_type,
+          "measurement_origin": measurement_origin,
           "source_ids": source_ids,
           "status": "partial_match",
           "matched": False,
@@ -385,6 +391,7 @@ def _build_llm_payload(
       {
           "range_id": s["range_id"],
           "range_type": s["range_type"],
+          "measurement_origin": s.get("measurement_origin", "unspecified"),
           "status": s["status"],
           "matched": s["matched"],
           "evidence": s["evidence"],
