@@ -257,7 +257,7 @@
               "range_id": "ASC_U_CDC_ASC",
               "range_type": "reference_reported_upper_length",
               "length": {
-                "min": 85,
+                "min": null,
                 "max": 95
               },
               "width": null,
