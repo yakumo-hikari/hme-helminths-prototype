@@ -30,6 +30,21 @@ except KnowledgeBaseError as exc:
   st.error(f"Ошибка базы знаний: {exc}")
   st.stop()
 
+with st.expander(
+    f"Организмы в базе знаний ({len(kb.get('organisms', []))})",
+    expanded=False,
+):
+  kb_organisms_rows = [
+      {
+          "Код": org.get("organism_id", ""),
+          "Вид": org.get("scientific_name", ""),
+          "Группа": org.get("taxonomic_group", ""),
+          "Стадия": org.get("diagnostic_stage", ""),
+      }
+      for org in kb.get("organisms", [])
+  ]
+  st.table(kb_organisms_rows)
+
 KB_MARKERS = get_kb_marker_catalog(kb)
 
 
@@ -309,8 +324,12 @@ with col_right:
             "internal_structures_readable": internal_readable,
         },
         "calibrated_scale": calibrated_scale,
-        "length_um": length_input if (calibrated_scale and length_input > 0) else None,
-        "width_um": width_input if (calibrated_scale and width_input > 0) else None,
+        "length_um": (
+            length_input if (calibrated_scale and length_input > 0) else None
+        ),
+        "width_um": (
+            width_input if (calibrated_scale and width_input > 0) else None
+        ),
         "shape": shape or None,
         "shell_thickness": shell_thickness or None,
         "color": color or None,
@@ -359,6 +378,15 @@ else:
     if report.get("reason"):
       st.write(report["reason"])
 
+  if report.get("conflicting_evidence"):
+    st.markdown("**Конфликтующие гипотезы:**")
+    for ev in report["conflicting_evidence"]:
+      st.write(
+          f"- {ev.get('scientific_name')} ({ev.get('organism_id')}): "
+          f"характерные маркеры {ev.get('confirmed_characteristic_markers')}, "
+          f"балл {ev.get('score')}"
+      )
+
   anchor = report.get("primary_hypothesis") or report.get("leading_hypothesis")
   if anchor and anchor.get("matched_evidence"):
     st.markdown("**Подтверждённые признаки:**")
@@ -393,6 +421,7 @@ else:
             "identification_level": report.get("identification_level"),
             "variant_status": report.get("variant_status"),
             "conflicting_organisms": report.get("conflicting_organisms"),
+            "conflicting_evidence": report.get("conflicting_evidence"),
             "modifications_detected": report.get("modifications_detected"),
             "comparator_hints": report.get("comparator_hints"),
             "candidates": report.get("candidates"),
