@@ -7,7 +7,8 @@
       "ASC_001",
       "HYM_NANA_001",
       "TRI_001",
-      "ENT_001"
+      "ENT_001",
+      "TAE_001"
     ],
     "rule_summary": "Only target diagnostic helminth species belong in organisms[]. Morphological variants remain forms of their parent species; shell coat alterations are modifications, not separate taxa or variants; differential comparators and artifacts reside outside organisms[]."
   },
@@ -45,7 +46,7 @@
       "never_merge_across_sources": true,
       "calibrated_scale_required": true,
       "overall_size_axis_compatible": false,
-      "rule_summary": "Each reported size range is stored with its own source_ids and evidence; never compute a combined min-max range across distinct references or compare uncalibrated/axis-mismatched overall_size against length or width."
+      "rule_summary": "Each reported size range is stored with its own source_ids and evidence; never compute a combined min-max range across distinct references or compare uncalibrated/axis-mismatched overall_size against length or width. When a source reports diameter instead of independent length and width, record measurement_origin='derived_from_diameter' without treating derived axes as independent measurements."
     }
   },
   "uncertainty_and_abstention_policy": {
@@ -102,6 +103,7 @@
             {
               "range_id": "ASC_F_WHO_2019",
               "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
               "length": {
                 "min": 45,
                 "max": 75
@@ -123,6 +125,7 @@
             {
               "range_id": "ASC_F_CDC_MORPH",
               "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
               "length": {
                 "min": 45,
                 "max": 70
@@ -235,6 +238,7 @@
             {
               "range_id": "ASC_U_WHO_2019",
               "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
               "length": {
                 "min": 85,
                 "max": 95
@@ -256,6 +260,7 @@
             {
               "range_id": "ASC_U_CDC_ASC",
               "range_type": "reference_reported_upper_length",
+              "measurement_origin": "length_upper_bound_only",
               "length": {
                 "min": null,
                 "max": 95
@@ -423,6 +428,7 @@
             {
               "range_id": "HYM_NANA_CDC_MORPH_001",
               "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
               "length": {
                 "min": 40,
                 "max": 60
@@ -444,6 +450,7 @@
             {
               "range_id": "HYM_NANA_CDC_DPDX_SIZE",
               "range_type": "reference_reported_range",
+              "measurement_origin": "overall_size_unspecified_axes",
               "length": null,
               "width": null,
               "overall_size": {
@@ -462,6 +469,7 @@
             {
               "range_id": "HYM_NANA_WHO_2004_SIZE",
               "range_type": "reference_reported_range",
+              "measurement_origin": "overall_size_unspecified_axes",
               "length": null,
               "width": null,
               "overall_size": {
@@ -581,10 +589,11 @@
               ]
             },
             {
-              "marker_id": "M_HN_HEXACANTH_ONCOSPHERE",
+              "marker_id": "M_HEXACANTH_ONCOSPHERE",
               "name": "hexacanth_oncosphere",
               "label_ru": "Шестикрючная онкосфера (hexacanth_oncosphere)",
-              "count": null,
+              "description": "Hexacanth oncosphere containing six hooklets arranged in three pairs.",
+              "count": 6,
               "distribution": null,
               "diagnostic_value": "supporting",
               "allowed_states": [
@@ -596,7 +605,8 @@
               "modifiable_by": [],
               "evidence": [
                 "CDC_HYM_001",
-                "CDC_MORPH_001"
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
               ]
             }
           ],
@@ -677,6 +687,7 @@
             {
               "range_id": "TRI_TYPICAL_CDC_WHO",
               "range_type": "typical_range",
+              "measurement_origin": "length_width",
               "length": {
                 "min": 50,
                 "max": 55
@@ -700,6 +711,7 @@
             {
               "range_id": "TRI_EXTENDED_CDC_MORPH",
               "range_type": "extended_reported_range",
+              "measurement_origin": "length_width",
               "length": {
                 "min": 49,
                 "max": 65
@@ -870,6 +882,7 @@
             {
               "range_id": "ENT_TYPICAL_CDC_ENT",
               "range_type": "typical_range",
+              "measurement_origin": "length_width",
               "length": {
                 "min": 50,
                 "max": 60
@@ -891,6 +904,7 @@
             {
               "range_id": "ENT_WIDTH_CDC_MORPH",
               "range_type": "reference_reported_width_range",
+              "measurement_origin": "width_only",
               "length": null,
               "width": {
                 "min": 20,
@@ -987,6 +1001,186 @@
       "references": [
         "CDC_ENT_001",
         "CDC_MORPH_001"
+      ]
+    },
+    {
+      "organism_id": "TAE_001",
+      "scientific_name": "Taenia spp.",
+      "common_name": "Tapeworm (Taenia genus)",
+      "taxonomic_group": "Cestoda",
+      "diagnostic_stage": "egg",
+      "requires_internal_structures_for_qc": true,
+      "specimen": {
+        "preferred": "stool",
+        "methods": [
+          "direct_wet_mount",
+          "formalin_ethyl_acetate_concentration"
+        ],
+        "alternative_methods": [],
+        "collection_notes": "Eggs of Taenia solium and Taenia saginata are morphologically indistinguishable.",
+        "evidence": [
+          "CDC_MORPH_001",
+          "WHO_SANPARA_001"
+        ]
+      },
+      "variants": [
+        {
+          "variant_id": "TAE_001_EGG",
+          "name": "embryonated_egg",
+          "is_form_of_parent_species": true,
+          "developmental_status": "embryonated_when_passed_in_stool",
+          "shape": {
+            "description": "rounded",
+            "alternative_description": "spherical",
+            "diagnostic_value": "supporting",
+            "evidence": [
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          },
+          "size_ranges_um": [
+            {
+              "range_id": "TAE_DIAMETER_30_35_DERIVED",
+              "range_type": "reference_reported_diameter",
+              "measurement_origin": "derived_from_diameter",
+              "diameter_um": {
+                "min": 30,
+                "max": 35
+              },
+              "length": {
+                "min": 30,
+                "max": 35
+              },
+              "width": {
+                "min": 30,
+                "max": 35
+              },
+              "overall_size": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
+              ],
+              "note": "Diameter 30-35 um mirrored into length and width solely for schema compatibility; derived values are not independent measurements.",
+              "evidence": [
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
+              ]
+            }
+          ],
+          "shell": {
+            "thickness": "thick",
+            "surface": "radially_striated",
+            "outer_coat": null,
+            "membranes": null,
+            "note": "Thick radially striated embryophore characteristic of Taeniidae.",
+            "evidence": [
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          },
+          "color": {
+            "description": "yellow_to_brown",
+            "alternative_description": null,
+            "outer_coat_note": null,
+            "polar_plugs_color": null,
+            "evidence": [
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          },
+          "internal_content": {
+            "description": "Hexacanth oncosphere containing six hooklets.",
+            "contents": "hexacanth_oncosphere",
+            "developmental_state": "embryonated",
+            "segmentation": null,
+            "oncosphere_size_um": null,
+            "hooklet_count": 6,
+            "hooklet_description": "Six embryonic hooklets arranged in three pairs.",
+            "additional_features": [],
+            "evidence": [
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          },
+          "markers": [
+            {
+              "marker_id": "M_TAE_RADIAL_STRIATED_EMBRYOPHORE",
+              "name": "radially_striated_embryophore",
+              "label_ru": "Радиально исчерченный эмбриофор (radially_striated_embryophore)",
+              "description": "Radially striated embryophore with prominent radial wall striations.",
+              "count": null,
+              "distribution": null,
+              "diagnostic_value": "characteristic",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
+              ]
+            },
+            {
+              "marker_id": "M_HEXACANTH_ONCOSPHERE",
+              "name": "hexacanth_oncosphere",
+              "label_ru": "Шестикрючная онкосфера (hexacanth_oncosphere)",
+              "description": "Hexacanth oncosphere containing six hooklets arranged in three pairs.",
+              "count": 6,
+              "distribution": null,
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
+              ]
+            }
+          ],
+          "contradicting_markers": [
+            {
+              "marker_id": "M_BIPOLAR_PLUGS",
+              "name": "bipolar_plugs",
+              "when_state": "present",
+              "reason": "Bipolar plugs are characteristic of Trichuris-like eggs rather than Taenia spp.",
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            }
+          ]
+        }
+      ],
+      "shell_coat_modifications": [],
+      "differential_comparator_refs": [
+        "COMP_TAENIA_SPP",
+        "COMP_HYMENOLEPIS_DIMINUTA"
+      ],
+      "limitations": {
+        "diagnostic_method": [
+          "Eggs of Taenia solium and Taenia saginata are morphologically indistinguishable by microscopy."
+        ],
+        "morphological_identification": [
+          "A radially striated embryophore is characteristic of Taeniidae rather than exclusive to the genus Taenia; other Taeniidae, including Echinococcus spp., cannot be excluded by egg morphology alone."
+        ],
+        "image_interpretation": [
+          "Requires calibrated scale and adequate focus to resolve radial striations and internal oncosphere structures."
+        ],
+        "taxonomic_identification": [
+          "Species-level differentiation within Taenia and exclusion of non-Taenia Taeniidae require additional diagnostic context."
+        ]
+      },
+      "references": [
+        "CDC_MORPH_001",
+        "WHO_SANPARA_001"
       ]
     }
   ],
@@ -1181,7 +1375,7 @@
       {
         "artifact_id": "ART_GENERIC_MIMIC",
         "category": "non_target_or_artifact",
-        "handling_rule": "Do not force-match artifacts, debris, plant fibers, or ambiguous objects to ASC_001, HYM_NANA_001, TRI_001, or ENT_001; mark result as uncertain or non-target and recommend expert review.",
+        "handling_rule": "Do not force-match artifacts, debris, plant fibers, or ambiguous objects to ASC_001, HYM_NANA_001, TRI_001, ENT_001, or TAE_001; mark result as uncertain or non-target and recommend expert review.",
         "evidence": []
       }
     ]
