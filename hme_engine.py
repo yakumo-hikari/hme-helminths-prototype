@@ -186,10 +186,7 @@ def match_size_ranges(
     width_um: Optional[float],
     size_ranges: List[Dict[str, Any]],
 ) -> List[Dict[str, Any]]:
-  """Сравнивает размеры с каждым диапазоном отдельно.
-
-  Статусы: matched, partial_match, outside_range, not_evaluable.
-  """
+  """Сравнивает размеры с каждым диапазоном отдельно."""
   matches: List[Dict[str, Any]] = []
   measurements = {"length": length_um, "width": width_um}
 
@@ -347,12 +344,99 @@ def _collect_comparator_hints(
   return hints
 
 
+def _select_alternative_candidates(
+    organism_candidates: List[Dict[str, Any]],
+    anchor_org_id: Optional[str],
+    present_markers: set,
+    shared_marker_orgs: Dict[str, List[str]],
+    conflicting_organisms: List[str],
+) -> List[Dict[str, Any]]:
+  """Отбирает аналитически значимых альтернативных кандидатов."""
+  alternatives: List[Dict[str, Any]] = []
+  conflict_set = set(conflicting_organisms)
+
+  for cand in organism_candidates:
+    org_id = cand["organism_id"]
+    if anchor_org_id and org_id == anchor_org_id and org_id not in conflict_set:
+      continue
+
+    shared_present = [
+        m_id
+        for m_id in present_markers
+        if org_id in shared_marker_orgs.get(m_id, [])
+    ]
+    has_supporting = bool(cand.get("confirmed_supporting_markers"))
+    has_char = bool(cand.get("confirmed_characteristic_markers"))
+    has_morph_match = any(
+        ev.startswith(("Форма совпадает:", "Толщина оболочки совпадает:", "Цвет совпадает:"))
+        for ev in cand.get("matched_evidence", [])
+    )
+    has_size_match = any(
+        c.get("status") in ("matched", "partial_match")
+        for c in cand.get("size_checks", [])
+    )
+    is_conflict = org_id in conflict_set
+
+    if not (
+        is_conflict
+        or has_char
+        or shared_present
+        or has_supporting
+        or (has_morph_match and cand["score"] > 0)
+        or has_size_match
+    ):
+      continue
+
+    reasons: List[str] = []
+    if is_conflict:
+      reasons.append("Подтверждён характерный маркер в конфликте с другим кандидатом.")
+    if shared_present:
+      reasons.append(
+          "Общий подтверждённый маркер: " + ", ".join(sorted(shared_present)) + "."
+      )
+    if has_supporting and not shared_present:
+      reasons.append(
+          "Подтверждены поддерживающие маркеры: "
+          + ", ".join(cand["confirmed_supporting_markers"])
+          + "."
+      )
+    if has_morph_match:
+      reasons.append("Есть совпадения по базовым морфологическим полям.")
+    if has_size_match:
+      reasons.append("Есть размерная совместимость с эталонным диапазоном.")
+    if not has_char:
+      reasons.append("Характерный маркер кандидата не подтверждён.")
+    if cand.get("contradictions"):
+      reasons.append("Есть противоречия: " + "; ".join(cand["contradictions"]))
+    if cand.get("size_warnings"):
+      reasons.append("Ограничения по размерам: " + "; ".join(cand["size_warnings"]))
+
+    alternatives.append({
+        "organism_id": org_id,
+        "scientific_name": cand["scientific_name"],
+        "variant_id": cand["variant_id"],
+        "variant_name": cand["variant_name"],
+        "score": cand["score"],
+        "shared_markers": sorted(shared_present),
+        "confirmed_characteristic_markers": cand["confirmed_characteristic_markers"],
+        "confirmed_supporting_markers": cand["confirmed_supporting_markers"],
+        "absent_markers": cand["absent_markers"],
+        "contradictions": cand["contradictions"],
+        "size_warnings": cand["size_warnings"],
+        "reasons_not_confirmed": reasons,
+    })
+
+  return alternatives[:3]
+
+
 def _build_llm_payload(
     *,
     status: str,
+    identification_status: str,
     identification_level: str,
     variant_status: str,
     candidate: Optional[Dict[str, Any]],
+    alternative_candidates: List[Dict[str, Any]],
     conflicting_organisms: List[str],
     conflicting_evidence: List[Dict[str, Any]],
     limiting_factors: List[str],
@@ -360,11 +444,26 @@ def _build_llm_payload(
     comparator_hints: List[Dict[str, Any]],
 ) -> Dict[str, Any]:
   """Структурированный payload для Neuro-Judge / LLM без права переоценки."""
+  base = {
+      "status": status,
+      "identification_status": identification_status,
+      "identification_level": identification_level,
+      "variant_status": variant_status,
+      "alternative_candidates": alternative_candidates,
+      "modifications_detected": modifications_detected,
+      "comparator_hints": comparator_hints,
+      "conflicting_organisms": conflicting_organisms,
+      "conflicting_evidence": conflicting_evidence,
+      "limiting_factors": limiting_factors,
+      "grounding_rules": {
+          "allow_new_markers": False,
+          "allow_status_override": False,
+          "allow_confidence_upgrade": False,
+      },
+  }
   if candidate is None:
     return {
-        "status": status,
-        "identification_level": identification_level,
-        "variant_status": variant_status,
+        **base,
         "organism_id": None,
         "variant_id": None,
         "confirmed_characteristic_markers": [],
@@ -374,17 +473,7 @@ def _build_llm_payload(
         "not_detected_markers": [],
         "contradictions": [],
         "size_evidence": [],
-        "modifications_detected": modifications_detected,
-        "comparator_hints": comparator_hints,
-        "conflicting_organisms": conflicting_organisms,
-        "conflicting_evidence": conflicting_evidence,
-        "limiting_factors": limiting_factors,
         "score": None,
-        "grounding_rules": {
-            "allow_new_markers": False,
-            "allow_status_override": False,
-            "allow_confidence_upgrade": False,
-        },
     }
 
   size_evidence = [
@@ -401,9 +490,7 @@ def _build_llm_payload(
   ]
 
   return {
-      "status": status,
-      "identification_level": identification_level,
-      "variant_status": variant_status,
+      **base,
       "organism_id": candidate["organism_id"],
       "variant_id": candidate["variant_id"],
       "confirmed_characteristic_markers": candidate[
@@ -417,28 +504,20 @@ def _build_llm_payload(
       "not_detected_markers": candidate["not_detected_markers"],
       "contradictions": candidate["contradictions"],
       "size_evidence": size_evidence,
-      "modifications_detected": modifications_detected,
-      "comparator_hints": comparator_hints,
-      "conflicting_organisms": conflicting_organisms,
-      "conflicting_evidence": conflicting_evidence,
-      "limiting_factors": limiting_factors,
       "score": candidate["score"],
-      "grounding_rules": {
-          "allow_new_markers": False,
-          "allow_status_override": False,
-          "allow_confidence_upgrade": False,
-      },
   }
 
 
 def _unified_result(
     *,
     status: str,
+    identification_status: str,
     label: Optional[str],
     reason: Optional[str],
     identification_level: str,
     primary_hypothesis: Optional[Dict[str, Any]],
     leading_hypothesis: Optional[Dict[str, Any]],
+    alternative_candidates: List[Dict[str, Any]],
     variant_status: str,
     conflicting_organisms: List[str],
     conflicting_evidence: List[Dict[str, Any]],
@@ -455,11 +534,14 @@ def _unified_result(
   )
   return {
       "status": status,
+      "identification_status": identification_status,
       "label": label,
       "reason": reason,
       "identification_level": identification_level,
       "primary_hypothesis": primary_hypothesis,
       "leading_hypothesis": leading_hypothesis,
+      "morphological_hypothesis": leading_hypothesis or primary_hypothesis,
+      "alternative_candidates": alternative_candidates,
       "variant_status": variant_status,
       "conflicting_organisms": conflicting_organisms,
       "conflicting_evidence": conflicting_evidence,
@@ -470,9 +552,11 @@ def _unified_result(
       "comparator_hints": comparator_hints,
       "llm_payload": _build_llm_payload(
           status=status,
+          identification_status=identification_status,
           identification_level=identification_level,
           variant_status=variant_status,
           candidate=anchor,
+          alternative_candidates=alternative_candidates,
           conflicting_organisms=conflicting_organisms,
           conflicting_evidence=conflicting_evidence,
           limiting_factors=limiting_factors,
@@ -496,11 +580,13 @@ def evaluate_observation(
     if state not in DEFAULT_ALLOWED_STATES:
       return _unified_result(
           status="uncertain",
+          identification_status="none",
           label=uncertain_label,
           reason=f"Недопустимое состояние маркера '{m_id}': '{state}'.",
           identification_level="none",
           primary_hypothesis=None,
           leading_hypothesis=None,
+          alternative_candidates=[],
           variant_status="invalid_input",
           conflicting_organisms=[],
           conflicting_evidence=[],
@@ -522,11 +608,13 @@ def evaluate_observation(
   if not qc_result["passed"]:
     return _unified_result(
         status="uncertain",
+        identification_status="none",
         label=uncertain_label,
         reason="Снимок не прошёл контроль качества (Модуль 1).",
         identification_level="none",
         primary_hypothesis=None,
         leading_hypothesis=None,
+        alternative_candidates=[],
         variant_status="indeterminate",
         conflicting_organisms=[],
         conflicting_evidence=[],
@@ -549,6 +637,20 @@ def evaluate_observation(
     base_limiting_factors.append(
         "Отсутствует откалиброванный масштаб (мкм/px): сравнение размеров отключено."
     )
+
+  marker_orgs: Dict[str, set] = {}
+  for org in kb.get("organisms", []):
+    for var in org.get("variants", []):
+      for m in var.get("markers", []):
+        m_id = m.get("marker_id")
+        if m_id:
+          marker_orgs.setdefault(m_id, set()).add(org["organism_id"])
+  shared_marker_orgs = {
+      m_id: sorted(orgs) for m_id, orgs in marker_orgs.items() if len(orgs) > 1
+  }
+  present_markers = {
+      m_id for m_id, st in obs_markers.items() if st == "present"
+  }
 
   candidates: List[Dict[str, Any]] = []
   confirmed_char_by_org: Dict[str, List[str]] = {}
@@ -708,11 +810,13 @@ def evaluate_observation(
   if not organism_candidates:
     return _unified_result(
         status="uncertain",
+        identification_status="none",
         label=uncertain_label,
         reason="В базе знаний отсутствуют варианты для сравнения.",
         identification_level="none",
         primary_hypothesis=None,
         leading_hypothesis=None,
+        alternative_candidates=[],
         variant_status="indeterminate",
         conflicting_organisms=[],
         conflicting_evidence=[],
@@ -756,16 +860,25 @@ def evaluate_observation(
     for ev in conflicting_evidence:
       limiting_factors.extend(ev["contradictions"])
 
+    alternatives = _select_alternative_candidates(
+        organism_candidates=organism_candidates,
+        anchor_org_id=None,
+        present_markers=present_markers,
+        shared_marker_orgs=shared_marker_orgs,
+        conflicting_organisms=conflicting_organisms,
+    )
     hints = _collect_comparator_hints(
         kb, conflicting_organisms[0], length_um, width_um, calibrated
     )
     return _unified_result(
         status="uncertain",
+        identification_status="uncertain",
         label=uncertain_label,
         reason="Одновременно подтверждены характерные признаки разных организмов.",
         identification_level="none",
         primary_hypothesis=None,
         leading_hypothesis=None,
+        alternative_candidates=alternatives,
         variant_status="indeterminate",
         conflicting_organisms=conflicting_organisms,
         conflicting_evidence=conflicting_evidence,
@@ -788,6 +901,11 @@ def evaluate_observation(
     limiting_factors.append(
         "Не подтверждён ни один характерный (characteristic) маркер."
     )
+    if shared_marker_orgs and any(m in present_markers for m in shared_marker_orgs):
+      limiting_factors.append(
+          "Обнаружен общий поддерживающий маркер (недостаточно для видовой идентификации)."
+      )
+
     if is_tied:
       tied_names = ", ".join(
           f"{c['scientific_name']} ({c['organism_id']})" for c in tied_top
@@ -795,13 +913,22 @@ def evaluate_observation(
       limiting_factors.append(
           f"Равенство баллов ({max_score}) без характерного признака: {tied_names}."
       )
+      alternatives = _select_alternative_candidates(
+          organism_candidates=organism_candidates,
+          anchor_org_id=None,
+          present_markers=present_markers,
+          shared_marker_orgs=shared_marker_orgs,
+          conflicting_organisms=[],
+      )
       return _unified_result(
           status="uncertain",
+          identification_status="none",
           label=uncertain_label,
           reason="Недостаточно данных и зафиксировано равенство баллов между кандидатами.",
           identification_level="none",
           primary_hypothesis=None,
           leading_hypothesis=None,
+          alternative_candidates=alternatives,
           variant_status="indeterminate",
           conflicting_organisms=[],
           conflicting_evidence=[],
@@ -826,19 +953,30 @@ def evaluate_observation(
     has_support = bool(top_overall["confirmed_supporting_markers"]) or (
         top_overall["score"] > 0 and bool(top_overall["matched_evidence"])
     )
+    id_status = "uncertain" if has_support else "none"
     id_level = (
         "genus_compatible"
         if (has_support and top_overall["organism_id"] == "ASC_001")
         else ("morphological_hypothesis" if has_support else "none")
     )
+    leading = top_overall if has_support else None
+    alternatives = _select_alternative_candidates(
+        organism_candidates=organism_candidates,
+        anchor_org_id=leading["organism_id"] if leading else None,
+        present_markers=present_markers,
+        shared_marker_orgs=shared_marker_orgs,
+        conflicting_organisms=[],
+    )
 
     return _unified_result(
         status="uncertain",
+        identification_status=id_status,
         label=uncertain_label,
         reason="Недостаточно данных для окончательной идентификации (нет подтверждённого characteristic-маркера).",
         identification_level=id_level,
         primary_hypothesis=None,
-        leading_hypothesis=top_overall if has_support else None,
+        leading_hypothesis=leading,
+        alternative_candidates=alternatives,
         variant_status="indeterminate",
         conflicting_organisms=[],
         conflicting_evidence=[],
@@ -882,14 +1020,24 @@ def evaluate_observation(
         + ", ".join(h["scientific_name"] for h in hints)
     )
 
+  alternatives = _select_alternative_candidates(
+      organism_candidates=organism_candidates,
+      anchor_org_id=target_org_id,
+      present_markers=present_markers,
+      shared_marker_orgs=shared_marker_orgs,
+      conflicting_organisms=[],
+  )
+
   if selected["contradictions"]:
     return _unified_result(
         status="uncertain",
+        identification_status="uncertain",
         label=uncertain_label,
         reason="Обнаружены противоречия у кандидата с характерным признаком.",
         identification_level="morphological_hypothesis",
         primary_hypothesis=None,
         leading_hypothesis=selected,
+        alternative_candidates=alternatives,
         variant_status=variant_status,
         conflicting_organisms=[],
         conflicting_evidence=[],
@@ -902,11 +1050,13 @@ def evaluate_observation(
 
   return _unified_result(
       status="candidate_identified",
+      identification_status="identified",
       label=None,
       reason=None,
       identification_level="species_candidate",
       primary_hypothesis=selected,
       leading_hypothesis=None,
+      alternative_candidates=alternatives,
       variant_status=variant_status,
       conflicting_organisms=[],
       conflicting_evidence=[],
