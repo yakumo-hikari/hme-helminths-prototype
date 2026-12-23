@@ -11,6 +11,7 @@ from hme_engine import (
     get_kb_marker_catalog,
     load_kb,
 )
+from hme_report import build_structured_report, render_detailed_text_report
 import streamlit as st
 
 CASES_SCHEMA_VERSION = "1.3"
@@ -34,7 +35,7 @@ with st.expander(
     f"Организмы в базе знаний ({len(kb.get('organisms', []))})",
     expanded=False,
 ):
-  kb_organisms_rows = [
+  st.table([
       {
           "Код": org.get("organism_id", ""),
           "Вид": org.get("scientific_name", ""),
@@ -42,8 +43,7 @@ with st.expander(
           "Стадия": org.get("diagnostic_stage", ""),
       }
       for org in kb.get("organisms", [])
-  ]
-  st.table(kb_organisms_rows)
+  ])
 
 KB_MARKERS = get_kb_marker_catalog(kb)
 
@@ -189,6 +189,10 @@ if "last_run" not in st.session_state:
   st.session_state["last_run"] = None
 if "confirm_clear_all" not in st.session_state:
   st.session_state["confirm_clear_all"] = False
+if "show_detailed_report" not in st.session_state:
+  st.session_state["show_detailed_report"] = False
+if "show_tech_review" not in st.session_state:
+  st.session_state["show_tech_review"] = False
 
 
 def persist_cases(updated_cases: List[Dict[str, Any]], message: str) -> bool:
@@ -222,14 +226,12 @@ def _normalize_case_record(item: Dict[str, Any]) -> Dict[str, Any]:
   }
 
 
-def _format_identification_level(level: Optional[str]) -> str:
-  mapping = {
-      "species_candidate": "Кандидат видового уровня (требует проверки)",
-      "genus_compatible": "Совместимость с родом / перекрытие видов",
-      "morphological_hypothesis": "Морфологическая гипотеза (не подтверждена)",
-      "none": "Не определено",
-  }
-  return mapping.get(level or "none", "Не определено")
+def _format_identification_status(status_val: Optional[str]) -> str:
+  return {
+      "identified": "Подтверждённая идентификация (в рамках правил KB)",
+      "uncertain": "Неопределённый",
+      "none": "Недостаточно данных",
+  }.get(status_val or "none", "Недостаточно данных")
 
 
 # Раздел 1. Исследование
@@ -239,7 +241,7 @@ col_left, col_right = st.columns([1, 1.2])
 with col_left:
   case_title = st.text_input(
       "Название / метка кейса",
-      placeholder="Например: Препарат №12 — контроль",
+      placeholder="Например: Кейс №18 — контроль",
   )
   uploaded_file = st.file_uploader(
       "Снимок для архива и визуального контроля (PNG/JPG)",
@@ -258,11 +260,6 @@ with col_left:
         caption=f"Загруженный файл: {image_name}",
         use_container_width=True,
     )
-    if len(file_bytes) > 1_500_000:
-      st.caption(
-          "Примечание: крупные изображения увеличивают размер JSON-журнала "
-          "в репозитории."
-      )
 
   st.markdown("**Техническое качество снимка**")
   is_focused = st.checkbox("Фокус и резкость подтверждены", value=False)
@@ -314,8 +311,7 @@ with col_right:
         key=f"mk_{m_id}",
     )
 
-  run_clicked = st.button("Выполнить оценку", type="primary")
-  if run_clicked:
+  if st.button("Выполнить оценку", type="primary"):
     observation = {
         "quality": {
             "is_focused": is_focused,
@@ -359,75 +355,129 @@ if last_run is None:
   st.caption("Введите данные исследования и нажмите «Выполнить оценку».")
 else:
   report = last_run["report"]
-  status = report.get("status", "uncertain")
-  level_text = _format_identification_level(report.get("identification_level"))
+  obs = last_run.get("inputs") or {}
+  structured = build_structured_report(report, obs)
+  id_status = structured["identification_status"]
+  status_label = _format_identification_status(id_status)
 
-  if status == "candidate_identified" and report.get("primary_hypothesis"):
-    hyp = report["primary_hypothesis"]
+  if id_status == "identified" and structured["confirmed_candidate"]:
+    hyp = structured["confirmed_candidate"]
     st.success(
-        f"Гипотеза: {hyp['scientific_name']} ({hyp['variant_name']}) — {level_text}"
+        f"1. Идентификационный статус: {status_label} — "
+        f"{hyp['scientific_name']} ({hyp['variant_name']})"
     )
   else:
-    lead = report.get("leading_hypothesis")
-    lead_text = (
-        f"Ведущая гипотеза: {lead['scientific_name']} ({lead['variant_name']})"
-        if lead
-        else "Ведущая гипотеза не сформирована"
-    )
-    st.warning(f"Результат неопределённый — {lead_text}. {level_text}.")
+    st.warning(f"1. Идентификационный статус: {status_label}")
     if report.get("reason"):
       st.write(report["reason"])
 
-  if report.get("conflicting_evidence"):
-    st.markdown("**Конфликтующие гипотезы:**")
-    for ev in report["conflicting_evidence"]:
+  lead = structured["leading_hypothesis"]
+  if lead:
+    st.markdown(
+        f"**2. Ведущая морфологическая гипотеза:** {lead['scientific_name']} "
+        f"({lead['variant_name']}, внутренняя оценка совместимости: {lead['score']})"
+    )
+  elif id_status != "identified":
+    st.markdown(
+        "**2. Ведущая морфологическая гипотеза:** не сформирована (недостаточно данных)."
+    )
+
+  if structured["rationale"]:
+    st.markdown("**3. Обоснование ведущего кандидата:**")
+    for r_item in structured["rationale"]:
+      st.write(f"- {r_item}")
+
+  if structured["conflicting_evidence"]:
+    st.markdown("**Конфликт характерных признаков:**")
+    for ev in structured["conflicting_evidence"]:
       st.write(
-          f"- {ev.get('scientific_name')} ({ev.get('organism_id')}): "
-          f"характерные маркеры {ev.get('confirmed_characteristic_markers')}, "
-          f"балл {ev.get('score')}"
+          f"- {ev['scientific_name']} ({ev['organism_id']}): "
+          f"characteristic={ev['confirmed_characteristic_markers']}, score={ev['score']}"
       )
 
-  anchor = report.get("primary_hypothesis") or report.get("leading_hypothesis")
-  if anchor and anchor.get("matched_evidence"):
-    st.markdown("**Подтверждённые признаки:**")
-    for item_ev in anchor["matched_evidence"]:
-      st.write(f"- {item_ev}")
+  alts = structured["alternatives"]
+  if alts:
+    st.markdown("**4–5. Значимые альтернативные кандидаты и причины неподтверждения:**")
+    for alt in alts:
+      reasons = "; ".join(alt.get("reasons_not_confirmed", []))
+      st.write(
+          f"- **{alt['scientific_name']}** ({alt['organism_id']}, score={alt['score']}): {reasons}"
+      )
 
-  if anchor and anchor.get("contradictions"):
-    st.markdown("**Противоречия:**")
-    for c_msg in anchor["contradictions"]:
+  anchor = structured["confirmed_candidate"] or lead
+  if anchor and anchor.get("matched_evidence"):
+    st.markdown("**6. Подтверждённые диагностические признаки:**")
+    for ev in anchor["matched_evidence"]:
+      st.write(f"- {ev}")
+
+  ms = structured["marker_states"]
+  st.markdown("**7. Состояния признаков (разделение статусов):**")
+  st.write(
+      f"- Отсутствуют (`absent`): {', '.join(ms['absent']) or 'нет'}\n"
+      f"- Не обнаружены (`not_detected`): {', '.join(ms['not_detected']) or 'нет'}\n"
+      f"- Недоступны для оценки (`unobservable`): {', '.join(ms['unobservable']) or 'нет'}"
+  )
+
+  st.markdown("**8. Размерные свидетельства и ограничения:**")
+  if structured["size_evidence"]:
+    for s in structured["size_evidence"]:
+      st.write(
+          f"- {s['range_id']} ({s['range_type']}, источник оси: {s['measurement_origin']}): {s['status']}"
+      )
+  else:
+    st.write("- Нет подтверждённых размерных совпадений (проверьте калибровку и ввод осей).")
+
+  if structured["contradictions"]:
+    st.markdown("**9. Противоречия:**")
+    for c_msg in structured["contradictions"]:
       st.write(f"- {c_msg}")
 
-  if report.get("limiting_factors"):
-    st.markdown("**Ограничения интерпретации:**")
-    for lf in report["limiting_factors"]:
-      st.write(f"- {lf}")
-
-  if report.get("recommend_expert_review", True):
+  st.markdown("**10. Итоговые ограничения интерпретации:**")
+  for lf in structured["limiting_factors"] or ["нет"]:
+    st.write(f"- {lf}")
+  if structured["recommend_expert_review"]:
     st.info("Требуется проверка врачом-паразитологом / экспертом.")
 
-  if st.button("Сохранить в историю"):
-    existing_ids = {c.get("case_id") for c in st.session_state["saved_cases"]}
-    if last_run["case_id"] in existing_ids:
-      st.info("Этот результат уже сохранён в истории.")
-    else:
-      updated = st.session_state["saved_cases"] + [last_run]
-      if persist_cases(updated, f"Add case {last_run['case_id']}"):
-        st.success(f"Запись «{last_run['title']}» сохранена.")
+  act_1, act_2, act_3 = st.columns([1.2, 1.4, 1.4])
+  with act_1:
+    if st.button("Сохранить в историю"):
+      existing_ids = {c.get("case_id") for c in st.session_state["saved_cases"]}
+      if last_run["case_id"] in existing_ids:
+        st.info("Этот результат уже сохранён в истории.")
+      else:
+        updated = st.session_state["saved_cases"] + [last_run]
+        if persist_cases(updated, f"Add case {last_run['case_id']}"):
+          st.success(f"Запись «{last_run['title']}» сохранена.")
+  with act_2:
+    if st.button("Подробный отчёт анализа"):
+      st.session_state["show_detailed_report"] = not st.session_state[
+          "show_detailed_report"
+      ]
+  with act_3:
+    if st.button("Расширенный технический обзор"):
+      st.session_state["show_tech_review"] = not st.session_state[
+          "show_tech_review"
+      ]
 
-  with st.expander("Подробности анализа"):
-    st.json(
-        {
-            "identification_level": report.get("identification_level"),
-            "variant_status": report.get("variant_status"),
-            "conflicting_organisms": report.get("conflicting_organisms"),
-            "conflicting_evidence": report.get("conflicting_evidence"),
-            "modifications_detected": report.get("modifications_detected"),
-            "comparator_hints": report.get("comparator_hints"),
-            "candidates": report.get("candidates"),
-            "llm_payload": report.get("llm_payload"),
-        }
-    )
+  if st.session_state["show_detailed_report"]:
+    st.markdown("### Подробный отчёт анализа")
+    st.text(render_detailed_text_report(report, obs))
+
+  if st.session_state["show_tech_review"]:
+    st.markdown("### Расширенный технический обзор")
+    st.json({
+        "status": report.get("status"),
+        "identification_status": report.get("identification_status"),
+        "identification_level": report.get("identification_level"),
+        "variant_status": report.get("variant_status"),
+        "conflicting_organisms": report.get("conflicting_organisms"),
+        "conflicting_evidence": report.get("conflicting_evidence"),
+        "alternative_candidates": report.get("alternative_candidates"),
+        "modifications_detected": report.get("modifications_detected"),
+        "comparator_hints": report.get("comparator_hints"),
+        "candidates": report.get("candidates"),
+        "llm_payload": report.get("llm_payload"),
+    })
 
 # Раздел 3. История исследований
 st.divider()
@@ -500,9 +550,9 @@ else:
         else:
           st.caption("Снимок не прикреплён.")
       with c_info:
-        st.write("Статус:", rep.get("status", "uncertain"))
         st.write(
-            "Уровень:", _format_identification_level(rep.get("identification_level"))
+            "Статус идентификации:",
+            _format_identification_status(rep.get("identification_status")),
         )
         st.write("Ограничения:", rep.get("limiting_factors") or ["нет"])
         if item.get("case_id") and st.button(
