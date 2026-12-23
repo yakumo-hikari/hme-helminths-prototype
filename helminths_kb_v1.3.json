@@ -1031,7 +1031,7 @@
           "developmental_status": "embryonated_when_passed_in_stool",
           "shape": {
             "description": "rounded",
-            "alternative_description": "spherical",
+            "alternative_description": null,
             "diagnostic_value": "supporting",
             "evidence": [
               "CDC_MORPH_001",
