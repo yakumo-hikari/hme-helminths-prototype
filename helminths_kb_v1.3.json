@@ -1566,18 +1566,18 @@
           "WHO_BENCH_001"
         ]
       },
-      {
+{
         "comparator_id": "COMP_FASCIOLOPSIS_BUSKI",
         "scientific_name": "Fasciolopsis buski",
         "comparator_type": "closely_related_trematode",
         "compared_against_organism_id": "FAS_001",
         "distinguishing_features": [
-          "Marked morphological similarity to Fasciola spp. eggs.",
-          "Substantial overlap in egg dimensions.",
-          "Operculated egg morphology.",
-          "Egg morphology alone may not reliably exclude Fasciolopsis buski."
+          "Выраженное морфологическое сходство с яйцами Fasciola spp.",
+          "Существенное перекрытие размеров яиц.",
+          "Наличие крышечки (оперкулума).",
+          "По одной только морфологии яйца надёжно исключить Fasciolopsis buski может быть невозможно."
         ],
-        "interpretation": "Requires parasitologist review with clinical and epidemiological context when distinguishing Fasciola spp. from Fasciolopsis buski.",
+        "interpretation": "При различении Fasciola spp. и Fasciolopsis buski требуется оценка врача-паразитолога с учётом клинических и эпидемиологических данных.",
         "evidence": [
           "CDC_FAS_BUSKI_001",
           "CDC_FAS_001",
@@ -1590,10 +1590,10 @@
         "comparator_type": "morphologically_similar_trematode",
         "compared_against_organism_id": "FAS_001",
         "distinguishing_features": [
-          "Potential trematode morphological overlap with Fasciola spp. eggs.",
-          "Operculated morphology requires differential consideration in borderline cases."
+          "Возможное морфологическое перекрытие с яйцами Fasciola spp.",
+          "Морфология с оперкулумом требует дифференциального учёта в пограничных случаях."
         ],
-        "interpretation": "Consider as a differential trematode comparator when egg features are borderline.",
+        "interpretation": "Учитывать как дифференциальный компаратор среди трематод при пограничных морфологических признаках.",
         "evidence": [
           "CDC_FAS_001",
           "CDC_MORPH_001"
@@ -1605,9 +1605,9 @@
         "comparator_type": "morphologically_similar_trematode",
         "compared_against_organism_id": "FAS_001",
         "distinguishing_features": [
-          "Potential trematode differential candidate in borderline morphological evaluations."
+          "Потенциальный дифференциальный кандидат среди трематод при пограничной морфологической оценке."
         ],
-        "interpretation": "Evaluate alongside clinical and epidemiological context rather than egg morphology alone.",
+        "interpretation": "Оценивать вместе с клиническим и эпидемиологическим контекстом, а не только по морфологии яйца.",
         "evidence": [
           "CDC_FAS_001",
           "CDC_MORPH_001"
