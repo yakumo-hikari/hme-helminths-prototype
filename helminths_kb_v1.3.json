@@ -1,477 +1,1700 @@
-from typing import Any, Dict, List, Optional
-
-
-def _find_organism_spec(
-    kb: Optional[Dict[str, Any]],
-    organism_id: Optional[str],
-) -> Dict[str, Any]:
-  if not kb or not organism_id:
-    return {}
-  for org in kb.get("organisms", []):
-    if org.get("organism_id") == organism_id:
-      return org
-  return {}
-
-
-def _find_variant_spec(
-    kb: Optional[Dict[str, Any]],
-    organism_id: Optional[str],
-    variant_id: Optional[str],
-) -> Dict[str, Any]:
-  org = _find_organism_spec(kb, organism_id)
-  if not org:
-    return {}
-  variants = org.get("variants", [])
-  if variant_id:
-    for var in variants:
-      if var.get("variant_id") == variant_id:
-        return var
-  return variants[0] if variants else {}
-
-
-def _build_marker_labels(kb: Optional[Dict[str, Any]]) -> Dict[str, str]:
-  labels: Dict[str, str] = {}
-  if not kb:
-    return labels
-  for org in kb.get("organisms", []):
-    for var in org.get("variants", []):
-      for mk in var.get("markers", []):
-        m_id = mk.get("marker_id")
-        if m_id and m_id not in labels:
-          labels[m_id] = mk.get("label_ru") or mk.get("name") or m_id
-  return labels
-
-
-def _format_range_bounds(range_obj: Dict[str, Any]) -> str:
-  origin = range_obj.get("measurement_origin")
-  if origin == "derived_from_diameter" and isinstance(
-      range_obj.get("diameter_um"), dict
-  ):
-    d = range_obj["diameter_um"]
-    return f"диаметр {d.get('min')}–{d.get('max')} мкм"
-
-  parts: List[str] = []
-  for axis, label in (("length", "длина"), ("width", "ширина")):
-    spec = range_obj.get(axis)
-    if isinstance(spec, dict) and (
-        spec.get("min") is not None or spec.get("max") is not None
-    ):
-      parts.append(f"{label} {spec.get('min')}–{spec.get('max')} мкм")
-  if parts:
-    return ", ".join(parts)
-
-  overall = range_obj.get("overall_size")
-  if isinstance(overall, dict) and (
-      overall.get("min") is not None or overall.get("max") is not None
-  ):
-    return f"общий размер {overall.get('min')}–{overall.get('max')} мкм"
-  return "диапазон не задан"
-
-
-def _compute_morphological_mismatches(
-    observation: Optional[Dict[str, Any]],
-    variant_spec: Dict[str, Any],
-    candidate_name: str,
-) -> List[Dict[str, Any]]:
-  if not observation or not variant_spec:
-    return []
-
-  checks = [
-      (
-          "shape",
-          "Форма объекта",
-          observation.get("shape"),
-          (variant_spec.get("shape") or {}).get("description"),
-      ),
-      (
-          "shell_thickness",
-          "Толщина оболочки",
-          observation.get("shell_thickness"),
-          (variant_spec.get("shell") or {}).get("thickness"),
-      ),
-      (
-          "color",
-          "Окраска",
-          observation.get("color"),
-          (variant_spec.get("color") or {}).get("description"),
-      ),
-  ]
-
-  mismatches: List[Dict[str, Any]] = []
-  for field, label, observed_val, kb_val in checks:
-    if not observed_val or not kb_val:
-      continue
-    if observed_val != kb_val:
-      mismatches.append({
-          "field": field,
-          "label": label,
-          "observed": observed_val,
-          "kb_value": kb_val,
-          "message": (
-              f"{label}: {observed_val}. В базе знаний для {candidate_name} "
-              f"указана {kb_val}. Наблюдаемое значение не совпадает с эталонным "
-              "описанием и ограничивает морфологическую совместимость кандидата."
-          ),
-      })
-  return mismatches
-
-
-def _build_size_mismatches(
-    observation: Optional[Dict[str, Any]],
-    anchor: Optional[Dict[str, Any]],
-    variant_spec: Dict[str, Any],
-    candidate_name: str,
-) -> List[Dict[str, Any]]:
-  if not anchor or not observation or not observation.get("calibrated_scale"):
-    return []
-
-  length_um = observation.get("length_um")
-  width_um = observation.get("width_um")
-  if length_um is None and width_um is None:
-    return []
-
-  kb_ranges_by_id = {
-      r.get("range_id"): r
-      for r in (variant_spec.get("size_ranges_um") or [])
-      if isinstance(r, dict) and r.get("range_id")
+{
+  "schema_version": "1.3",
+  "database_scope": "Helminth egg morphology knowledge base for HME",
+  "taxonomy_rules": {
+    "target_organisms_only": true,
+    "allowed_organism_ids": [
+      "ASC_001",
+      "HYM_NANA_001",
+      "TRI_001",
+      "ENT_001",
+      "TAE_001",
+      "FAS_001"
+    ],
+    "rule_summary": "Only target diagnostic helminth species belong in organisms[]. Morphological variants remain forms of their parent species; shell coat alterations are modifications, not separate taxa or variants; differential comparators and artifacts reside outside organisms[]."
+  },
+  "marker_significance_levels": {
+    "characteristic": "Core high-value diagnostic feature when reliably observed; absence or contradiction requires careful verification.",
+    "supporting": "Helpful supporting morphological feature; insufficient alone for definitive identification.",
+    "contextual": "Contextual or secondary observation depending on orientation, preparation, or developmental form."
+  },
+  "observation_interpretation_rules": {
+    "allowed_states": [
+      "present",
+      "absent",
+      "unobservable",
+      "not_detected"
+    ],
+    "states": {
+      "present": {
+        "meaning": "Feature is clearly observed and confirmed on the image.",
+        "effect_on_hypothesis": "Supports hypothesis if aligned with expected marker list; triggers contradiction check if listed in contradicting_markers."
+      },
+      "absent": {
+        "meaning": "Feature is reliably evaluated and confirmed absent (e.g., no bipolar plugs on clearly visible poles).",
+        "effect_on_hypothesis": "Penalizes or flags contradiction if characteristic; supports decorticated state for mammillated coat without excluding Ascaris."
+      },
+      "unobservable": {
+        "meaning": "Feature cannot be evaluated due to egg orientation, overlap, occlusion, focus, lighting, or resolution limits.",
+        "effect_on_hypothesis": "Does NOT treat as absent and does NOT penalize hypothesis; increases uncertainty."
+      },
+      "not_detected": {
+        "meaning": "Feature was not detected/annotated in the current feature extraction pass without confirming true absence.",
+        "effect_on_hypothesis": "Treat similarly to unobservable for rule gating; avoid premature exclusion of candidate species."
+      }
+    },
+    "size_range_rules": {
+      "never_merge_across_sources": true,
+      "calibrated_scale_required": true,
+      "overall_size_axis_compatible": false,
+      "rule_summary": "Each reported size range is stored with its own source_ids and evidence; never compute a combined min-max range across distinct references or compare uncalibrated/axis-mismatched overall_size against length or width. When a source reports diameter instead of independent length and width, record measurement_origin='derived_from_diameter' without treating derived axes as independent measurements."
+    }
+  },
+  "uncertainty_and_abstention_policy": {
+    "force_target_selection": false,
+    "uncertain_label": "indeterminate_or_insufficient_evidence",
+    "abstention_triggers": [
+      "Image quality fails diagnostic requirements (blur, low resolution, poor illumination/contrast, obscured diagnostic structures).",
+      "Missing or uncalibrated micrometer scale when size comparison is required.",
+      "Key diagnostic markers are unobservable or not_detected and remaining features overlap across multiple candidates.",
+      "Observed features conflict with candidate rules or match a non-target comparator/artifact better than target species."
+    ],
+    "required_output_on_abstention": {
+      "status": "uncertain",
+      "must_recommend_expert_review": true,
+      "must_list_missing_or_limiting_factors": true
+    }
+  },
+  "organisms": [
+    {
+      "organism_id": "ASC_001",
+      "scientific_name": "Ascaris lumbricoides",
+      "common_name": "Human roundworm",
+      "taxonomic_group": "Nematoda",
+      "diagnostic_stage": "egg",
+      "requires_internal_structures_for_qc": false,
+      "specimen": {
+        "preferred": "stool",
+        "methods": [
+          "direct_wet_mount",
+          "formalin_ethyl_acetate_concentration"
+        ],
+        "alternative_methods": [],
+        "collection_notes": null,
+        "evidence": [
+          "CDC_ASC_001"
+        ]
+      },
+      "variants": [
+        {
+          "variant_id": "ASC_001_EGG_F",
+          "name": "fertilized_egg",
+          "is_form_of_parent_species": true,
+          "developmental_status": "fertilized",
+          "shape": {
+            "description": "rounded",
+            "alternative_description": null,
+            "diagnostic_value": "supporting",
+            "evidence": [
+              "CDC_ASC_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "size_ranges_um": [
+            {
+              "range_id": "ASC_F_WHO_2019",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
+              "length": {
+                "min": 45,
+                "max": 75
+              },
+              "width": {
+                "min": 35,
+                "max": 40
+              },
+              "overall_size": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "WHO_BENCH_001"
+              ],
+              "note": null,
+              "evidence": [
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "range_id": "ASC_F_CDC_MORPH",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
+              "length": {
+                "min": 45,
+                "max": 70
+              },
+              "width": {
+                "min": 35,
+                "max": 45
+              },
+              "overall_size": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_MORPH_001"
+              ],
+              "note": null,
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "shell": {
+            "thickness": "thick",
+            "surface": "mammillated",
+            "outer_coat": {
+              "type": "mammillated_layer",
+              "default_state": "present",
+              "surface": "mammillated",
+              "description": null
+            },
+            "membranes": null,
+            "evidence": [
+              "CDC_ASC_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "color": {
+            "description": "yellow_to_brown",
+            "alternative_description": null,
+            "outer_coat_note": "Outer mammillated layer is often stained brown by bile.",
+            "polar_plugs_color": null,
+            "evidence": [
+              "CDC_ASC_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "internal_content": {
+            "description": "Single cell or developing embryo",
+            "contents": null,
+            "developmental_state": "variable",
+            "segmentation": "may_be_present_during_cleavage",
+            "oncosphere_size_um": null,
+            "hooklet_count": null,
+            "hooklet_description": null,
+            "additional_features": [],
+            "evidence": [
+              "CDC_ASC_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "markers": [
+            {
+              "marker_id": "M_MAMMILLATED_COAT",
+              "name": "mammillated_outer_layer",
+              "label_ru": "Наружная бугристая оболочка (mammillated_outer_layer)",
+              "count": null,
+              "distribution": null,
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [
+                "MOD_DECORTICATION"
+              ],
+              "evidence": [
+                "CDC_ASC_001",
+                "WHO_BENCH_001"
+              ]
+            }
+          ],
+          "contradicting_markers": [
+            {
+              "marker_id": "M_BIPOLAR_PLUGS",
+              "name": "bipolar_plugs",
+              "when_state": "present",
+              "reason": "Bipolar plugs are characteristic of Trichuris-like eggs rather than Ascaris lumbricoides.",
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "ASC_001_EGG_U",
+          "name": "unfertilized_egg",
+          "is_form_of_parent_species": true,
+          "developmental_status": "unfertilized",
+          "shape": {
+            "description": "elongated",
+            "alternative_description": null,
+            "diagnostic_value": "supporting",
+            "evidence": [
+              "CDC_ASC_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "size_ranges_um": [
+            {
+              "range_id": "ASC_U_WHO_2019",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
+              "length": {
+                "min": 85,
+                "max": 95
+              },
+              "width": {
+                "min": 38,
+                "max": 45
+              },
+              "overall_size": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "WHO_BENCH_001"
+              ],
+              "note": null,
+              "evidence": [
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "range_id": "ASC_U_CDC_ASC",
+              "range_type": "reference_reported_upper_length",
+              "measurement_origin": "length_upper_bound_only",
+              "length": {
+                "min": null,
+                "max": 95
+              },
+              "width": null,
+              "overall_size": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_ASC_001"
+              ],
+              "note": "CDC describes unfertilized eggs as larger than fertilized eggs, up to 90 micrometers in length; width is not stated in this description.",
+              "evidence": [
+                "CDC_ASC_001"
+              ]
+            }
+          ],
+          "shell": {
+            "thickness": null,
+            "surface": null,
+            "outer_coat": {
+              "type": "mammillated_layer",
+              "default_state": "variable",
+              "surface": null,
+              "description": "May have prominent projections or almost none."
+            },
+            "membranes": null,
+            "evidence": [
+              "CDC_ASC_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "internal_content": {
+            "description": "Mass of refractile granules",
+            "contents": "refractile_granules",
+            "developmental_state": "unfertilized",
+            "segmentation": null,
+            "oncosphere_size_um": null,
+            "hooklet_count": null,
+            "hooklet_description": null,
+            "additional_features": [],
+            "evidence": [
+              "CDC_ASC_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "markers": [
+            {
+              "marker_id": "M_REFRACTILE_GRANULES",
+              "name": "refractile_granules",
+              "label_ru": "Преломляющие гранулы внутри (refractile_granules)",
+              "count": null,
+              "distribution": null,
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_ASC_001",
+                "WHO_BENCH_001"
+              ]
+            }
+          ],
+          "contradicting_markers": [
+            {
+              "marker_id": "M_BIPOLAR_PLUGS",
+              "name": "bipolar_plugs",
+              "when_state": "present",
+              "reason": "Bipolar plugs are not a feature of Ascaris lumbricoides eggs.",
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            }
+          ]
+        }
+      ],
+      "shell_coat_modifications": [
+        {
+          "modification_id": "MOD_DECORTICATION",
+          "name": "decorticated_coat",
+          "applies_to_variant_ids": [
+            "ASC_001_EGG_F",
+            "ASC_001_EGG_U"
+          ],
+          "trigger_marker_id": "M_MAMMILLATED_COAT",
+          "trigger_state": "absent",
+          "definition": "Loss or absence of the external mammillated layer on an Ascaris egg.",
+          "is_separate_species": false,
+          "is_separate_variant": false,
+          "effects": {
+            "mammillated_outer_layer_state": "absent",
+            "color_appearance": "may_appear_lighter_or_colorless"
+          },
+          "interpretation": "Decortication modifies the outer shell coat of a fertilized or unfertilized Ascaris egg; it does not create a separate species or developmental stage.",
+          "evidence": [
+            "CDC_ASC_001",
+            "WHO_BENCH_001"
+          ]
+        }
+      ],
+      "differential_comparator_refs": [
+        "COMP_ASCARIS_SUUM"
+      ],
+      "limitations": {
+        "diagnostic_method": [],
+        "morphological_identification": [
+          "Fertilized and unfertilized eggs have different morphological characteristics.",
+          "The mammillated outer layer may be absent in decorticated eggs.",
+          "No species-unique characteristic marker is defined in this KB; morphological overlap with Ascaris suum prevents confirmed species-level identification."
+        ],
+        "image_interpretation": [
+          "Egg dimensions require a calibrated image scale.",
+          "Image quality and egg orientation may affect assessment of shell and internal contents."
+        ],
+        "taxonomic_identification": [
+          "Species-level differentiation from Ascaris suum is not reliably established by routine egg morphology."
+        ]
+      },
+      "references": [
+        "CDC_ASC_001",
+        "CDC_MORPH_001",
+        "WHO_BENCH_001"
+      ]
+    },
+    {
+      "organism_id": "HYM_NANA_001",
+      "scientific_name": "Hymenolepis nana",
+      "common_name": "Dwarf tapeworm",
+      "taxonomic_group": "Cestoda",
+      "diagnostic_stage": "egg",
+      "requires_internal_structures_for_qc": true,
+      "specimen": {
+        "preferred": "stool",
+        "methods": [
+          "direct_wet_mount",
+          "formalin_ethyl_acetate_concentration"
+        ],
+        "alternative_methods": [],
+        "collection_notes": "Concentration methods and repeated stool examinations increase the likelihood of detecting light infections.",
+        "evidence": [
+          "CDC_HYM_001"
+        ]
+      },
+      "variants": [
+        {
+          "variant_id": "HYM_NANA_001_EGG",
+          "name": "embryonated_egg",
+          "is_form_of_parent_species": true,
+          "developmental_status": "embryonated_when_passed_in_stool",
+          "shape": {
+            "description": "oval",
+            "alternative_description": null,
+            "diagnostic_value": "supporting",
+            "evidence": [
+              "CDC_HYM_001",
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          },
+          "size_ranges_um": [
+            {
+              "range_id": "HYM_NANA_CDC_MORPH_001",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
+              "length": {
+                "min": 40,
+                "max": 60
+              },
+              "width": {
+                "min": 30,
+                "max": 50
+              },
+              "overall_size": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_MORPH_001"
+              ],
+              "note": "CDC morphological comparison reports a typical measurement of 47 x 37 micrometers and a range of 40-60 x 30-50 micrometers.",
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            },
+            {
+              "range_id": "HYM_NANA_CDC_DPDX_SIZE",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "overall_size_unspecified_axes",
+              "length": null,
+              "width": null,
+              "overall_size": {
+                "min": 30,
+                "max": 50
+              },
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_HYM_001"
+              ],
+              "note": "CDC reports an overall size range of 30-50 micrometers without specifying separate length and width axes.",
+              "evidence": [
+                "CDC_HYM_001"
+              ]
+            },
+            {
+              "range_id": "HYM_NANA_WHO_2004_SIZE",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "overall_size_unspecified_axes",
+              "length": null,
+              "width": null,
+              "overall_size": {
+                "min": 30,
+                "max": 44
+              },
+              "unit": "micrometer",
+              "source_ids": [
+                "WHO_SANPARA_001"
+              ],
+              "note": "WHO Integrated Guide to Sanitary Parasitology reports 30-44 micrometers without specifying separate length and width axes.",
+              "evidence": [
+                "WHO_SANPARA_001"
+              ]
+            }
+          ],
+          "shell": {
+            "thickness": null,
+            "surface": "smooth",
+            "outer_coat": null,
+            "membranes": {
+              "count": 2,
+              "outer_membrane": {
+                "description": "Thin outer membrane."
+              },
+              "inner_membrane": {
+                "description": "Inner membrane with two polar thickenings or knobs (round-to-nearly-round contour may be noted in literature)."
+              },
+              "intermembrane_space": {
+                "description": "Space between the two membranes containing polar filaments and, in some descriptions, granules."
+              }
+            },
+            "evidence": [
+              "CDC_HYM_001",
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001",
+              "HN_FINE_001"
+            ]
+          },
+          "color": {
+            "description": "colorless_or_transparent",
+            "alternative_description": null,
+            "outer_coat_note": "Very pale grey coloration is occasionally noted in reference guides.",
+            "polar_plugs_color": null,
+            "evidence": [
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          },
+          "internal_content": {
+            "description": "Hexacanth oncosphere containing six embryonic hooklets.",
+            "contents": "hexacanth_oncosphere",
+            "developmental_state": "embryonated",
+            "segmentation": null,
+            "oncosphere_size_um": {
+              "length": {
+                "min": 24,
+                "max": 30
+              },
+              "width": {
+                "min": 16,
+                "max": 25
+              },
+              "source_ids": [
+                "WHO_SANPARA_001"
+              ]
+            },
+            "hooklet_count": 6,
+            "hooklet_description": "Six refractile hooklets, described as arranged in a fan-like pattern.",
+            "additional_features": [
+              "Central granules may be visible."
+            ],
+            "evidence": [
+              "CDC_HYM_001",
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          },
+          "markers": [
+            {
+              "marker_id": "M_HN_POLAR_FILAMENTS",
+              "name": "polar_filaments",
+              "label_ru": "Полярные нити между оболочками (polar_filaments)",
+              "count": "4_to_8",
+              "distribution": "arising_from_two_opposite_polar_regions_and_extending_between_membranes",
+              "diagnostic_value": "characteristic",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_HYM_001",
+                "CDC_MORPH_001",
+                "HN_FINE_001"
+              ]
+            },
+            {
+              "marker_id": "M_HN_DOUBLE_MEMBRANE",
+              "name": "double_membrane",
+              "label_ru": "Двойная мембрана оболочки (double_membrane)",
+              "count": 2,
+              "distribution": null,
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
+              ]
+            },
+            {
+              "marker_id": "M_HEXACANTH_ONCOSPHERE",
+              "name": "hexacanth_oncosphere",
+              "label_ru": "Шестикрючная онкосфера (hexacanth_oncosphere)",
+              "description": "Hexacanth oncosphere containing six hooklets arranged in three pairs.",
+              "count": 6,
+              "distribution": null,
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_HYM_001",
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
+              ]
+            }
+          ],
+          "contradicting_markers": []
+        }
+      ],
+      "shell_coat_modifications": [],
+      "differential_comparator_refs": [
+        "COMP_HYMENOLEPIS_DIMINUTA",
+        "COMP_TAENIA_SPP",
+        "COMP_DIPYLIDIUM_CANINUM"
+      ],
+      "limitations": {
+        "diagnostic_method": [
+          "Diagnosis depends on demonstration of eggs in stool specimens.",
+          "Concentration techniques and repeated stool examinations increase the likelihood of detecting light infections."
+        ],
+        "morphological_identification": [
+          "Egg size ranges differ between published sources and must remain source-specific.",
+          "The six-hooked oncosphere is not specific to Hymenolepis nana.",
+          "Polar filaments are the most useful differential morphological feature.",
+          "Hymenolepis diminuta eggs also contain a six-hooked oncosphere but lack polar filaments."
+        ],
+        "image_interpretation": [
+          "Polar filaments may be difficult to visualize when the intermembrane space is poorly resolved.",
+          "The absence of visible filaments must not be interpreted as true absence unless the relevant structures are adequately visualized.",
+          "Hooklets may not all be visible in a single focal plane.",
+          "Low resolution and poor contrast can prevent reliable assessment of the inner membrane and polar structures.",
+          "CDC documents distortion of eggs in zinc PVA-preserved trichrome preparations; such images should not be treated as ideal morphology references."
+        ],
+        "taxonomic_identification": [
+          "Hymenolepis nana var. fraterna is described as morphologically identical to H. nana and cannot be distinguished by egg morphology alone.",
+          "Morphological identification of the egg should not be used to establish the host origin of morphologically identical forms."
+        ]
+      },
+      "references": [
+        "CDC_HYM_001",
+        "CDC_MORPH_001",
+        "WHO_SANPARA_001",
+        "HN_FINE_001"
+      ]
+    },
+    {
+      "organism_id": "TRI_001",
+      "scientific_name": "Trichuris trichiura",
+      "common_name": "Human whipworm",
+      "taxonomic_group": "Nematoda",
+      "diagnostic_stage": "egg",
+      "requires_internal_structures_for_qc": false,
+      "specimen": {
+        "preferred": "stool",
+        "methods": [
+          "direct_wet_mount",
+          "concentration_methods"
+        ],
+        "alternative_methods": [],
+        "collection_notes": null,
+        "evidence": [
+          "CDC_TRI_001"
+        ]
+      },
+      "variants": [
+        {
+          "variant_id": "TRI_001_EGG",
+          "name": "unembryonated_egg",
+          "is_form_of_parent_species": true,
+          "developmental_status": "unembryonated_when_passed_in_stool",
+          "shape": {
+            "description": "barrel_shaped",
+            "alternative_description": null,
+            "diagnostic_value": "supporting",
+            "evidence": [
+              "CDC_TRI_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "size_ranges_um": [
+            {
+              "range_id": "TRI_TYPICAL_CDC_WHO",
+              "range_type": "typical_range",
+              "measurement_origin": "length_width",
+              "length": {
+                "min": 50,
+                "max": 55
+              },
+              "width": {
+                "min": 20,
+                "max": 25
+              },
+              "overall_size": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ],
+              "note": null,
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "range_id": "TRI_EXTENDED_CDC_MORPH",
+              "range_type": "extended_reported_range",
+              "measurement_origin": "length_width",
+              "length": {
+                "min": 49,
+                "max": 65
+              },
+              "width": {
+                "min": 20,
+                "max": 29
+              },
+              "overall_size": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_MORPH_001"
+              ],
+              "note": "Keep extended reported range separate from typical range.",
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "shell": {
+            "thickness": "thick",
+            "surface": "smooth",
+            "outer_coat": null,
+            "membranes": null,
+            "note": "Literature occasionally compares this barrel-shaped morphology to a lemon-shaped synonym.",
+            "evidence": [
+              "CDC_TRI_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "color": {
+            "description": "yellow_to_brown",
+            "alternative_description": null,
+            "outer_coat_note": null,
+            "polar_plugs_color": "colorless",
+            "evidence": [
+              "CDC_TRI_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "internal_content": {
+            "description": "Unembryonated egg contents",
+            "contents": null,
+            "developmental_state": "unembryonated",
+            "segmentation": null,
+            "oncosphere_size_um": null,
+            "hooklet_count": null,
+            "hooklet_description": null,
+            "additional_features": [],
+            "evidence": [
+              "CDC_TRI_001",
+              "WHO_BENCH_001"
+            ]
+          },
+          "markers": [
+            {
+              "marker_id": "M_BIPOLAR_PLUGS",
+              "name": "bipolar_plugs",
+              "label_ru": "Биполярные пробки (bipolar_plugs)",
+              "count": 2,
+              "distribution": "one_at_each_opposite_pole",
+              "diagnostic_value": "characteristic",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "marker_id": "M_THICK_SMOOTH_SHELL",
+              "name": "thick_smooth_shell",
+              "label_ru": "Толстая гладкая оболочка (thick_smooth_shell)",
+              "count": null,
+              "distribution": null,
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            }
+          ],
+          "contradicting_markers": []
+        }
+      ],
+      "shell_coat_modifications": [],
+      "differential_comparator_refs": [
+        "COMP_CAPILLARIA_PHILIPPINENSIS",
+        "COMP_CAPILLARIA_AEROPHILA"
+      ],
+      "limitations": {
+        "diagnostic_method": [],
+        "morphological_identification": [
+          "Egg dimensions alone are insufficient for definitive identification.",
+          "Atypical egg morphology is documented.",
+          "Morphological identification should consider the combined pattern of shape, shell and polar structures."
+        ],
+        "image_interpretation": [
+          "Egg orientation can affect visualization of polar plugs."
+        ],
+        "taxonomic_identification": []
+      },
+      "references": [
+        "CDC_TRI_001",
+        "CDC_MORPH_001",
+        "WHO_BENCH_001",
+        "CDC_CAP_001"
+      ]
+    },
+    {
+      "organism_id": "ENT_001",
+      "scientific_name": "Enterobius vermicularis",
+      "common_name": "Human pinworm",
+      "taxonomic_group": "Nematoda",
+      "diagnostic_stage": "egg",
+      "requires_internal_structures_for_qc": false,
+      "specimen": {
+        "preferred": "perianal_tape_preparation",
+        "methods": [
+          "cellulose_tape_test"
+        ],
+        "alternative_methods": [
+          "anal_swab",
+          "stool_microscopy"
+        ],
+        "collection_notes": "Transparent cellulose tape applied to perianal skin in the morning before defecation and washing.",
+        "evidence": [
+          "CDC_ENT_001"
+        ]
+      },
+      "variants": [
+        {
+          "variant_id": "ENT_001_EGG",
+          "name": "typical_egg",
+          "is_form_of_parent_species": true,
+          "developmental_status": "usually_partially_embryonated_when_shed",
+          "shape": {
+            "description": "elongated",
+            "alternative_description": null,
+            "diagnostic_value": "characteristic",
+            "evidence": [
+              "CDC_ENT_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "contour": {
+            "flattened_side": "one_side",
+            "opposite_side": "convex",
+            "diagnostic_value": "characteristic",
+            "evidence": [
+              "CDC_ENT_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "size_ranges_um": [
+            {
+              "range_id": "ENT_TYPICAL_CDC_ENT",
+              "range_type": "typical_range",
+              "measurement_origin": "length_width",
+              "length": {
+                "min": 50,
+                "max": 60
+              },
+              "width": {
+                "min": 20,
+                "max": 30
+              },
+              "overall_size": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_ENT_001"
+              ],
+              "note": null,
+              "evidence": [
+                "CDC_ENT_001"
+              ]
+            },
+            {
+              "range_id": "ENT_WIDTH_CDC_MORPH",
+              "range_type": "reference_reported_width_range",
+              "measurement_origin": "width_only",
+              "length": null,
+              "width": {
+                "min": 20,
+                "max": 32
+              },
+              "overall_size": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_MORPH_001"
+              ],
+              "note": "CDC morphological comparison reports width range up to 32 micrometers; keep separate from typical range.",
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "shell": {
+            "thickness": "thin",
+            "transparency": "transparent",
+            "surface": "smooth",
+            "outer_coat": null,
+            "membranes": null,
+            "evidence": [
+              "CDC_ENT_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "color": {
+            "description": "colorless_or_transparent",
+            "alternative_description": null,
+            "outer_coat_note": null,
+            "polar_plugs_color": null,
+            "evidence": [
+              "CDC_ENT_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "internal_content": {
+            "description": "Embryonic contents may be visible.",
+            "contents": null,
+            "developmental_state": "usually_partially_embryonated",
+            "segmentation": null,
+            "oncosphere_size_um": null,
+            "hooklet_count": null,
+            "hooklet_description": null,
+            "additional_morphology": "CDC morphological comparison describes a C-shaped or tadpole-like embryo; do not require when image quality or orientation prevents assessment.",
+            "additional_features": [],
+            "evidence": [
+              "CDC_ENT_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "markers": [
+            {
+              "marker_id": "M_UNILATERAL_FLATTENING",
+              "name": "unilateral_flattening",
+              "label_ru": "Одностороннее уплощение контура (unilateral_flattening)",
+              "count": null,
+              "distribution": null,
+              "diagnostic_value": "characteristic",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_ENT_001",
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "contradicting_markers": []
+        }
+      ],
+      "shell_coat_modifications": [],
+      "differential_comparator_refs": [],
+      "limitations": {
+        "diagnostic_method": [
+          "Perianal cellulose tape preparation is the method of choice.",
+          "Eggs may be found in stool but are detected less frequently than in perianal material.",
+          "A negative stool microscopy result does not exclude enterobiasis.",
+          "Collection should occur in the morning before defecation and washing."
+        ],
+        "morphological_identification": [],
+        "image_interpretation": [
+          "Egg orientation can affect visualization of the flattened side.",
+          "Poor image quality can prevent reliable assessment of contour.",
+          "A partially obscured egg should not automatically be classified as lacking unilateral flattening."
+        ],
+        "taxonomic_identification": []
+      },
+      "references": [
+        "CDC_ENT_001",
+        "CDC_MORPH_001"
+      ]
+    },
+    {
+      "organism_id": "TAE_001",
+      "scientific_name": "Taenia spp.",
+      "common_name": "Tapeworm (Taenia genus)",
+      "taxonomic_group": "Cestoda",
+      "diagnostic_stage": "egg",
+      "requires_internal_structures_for_qc": true,
+      "specimen": {
+        "preferred": "stool",
+        "methods": [
+          "direct_wet_mount",
+          "formalin_ethyl_acetate_concentration"
+        ],
+        "alternative_methods": [],
+        "collection_notes": "Eggs of Taenia solium and Taenia saginata are morphologically indistinguishable.",
+        "evidence": [
+          "CDC_MORPH_001",
+          "WHO_SANPARA_001"
+        ]
+      },
+      "variants": [
+        {
+          "variant_id": "TAE_001_EGG",
+          "name": "embryonated_egg",
+          "is_form_of_parent_species": true,
+          "developmental_status": "embryonated_when_passed_in_stool",
+          "shape": {
+            "description": "rounded",
+            "alternative_description": null,
+            "diagnostic_value": "supporting",
+            "evidence": [
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          },
+          "size_ranges_um": [
+            {
+              "range_id": "TAE_DIAMETER_30_35_DERIVED",
+              "range_type": "reference_reported_diameter",
+              "measurement_origin": "derived_from_diameter",
+              "diameter_um": {
+                "min": 30,
+                "max": 35
+              },
+              "length": {
+                "min": 30,
+                "max": 35
+              },
+              "width": {
+                "min": 30,
+                "max": 35
+              },
+              "overall_size": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
+              ],
+              "note": "Diameter 30-35 um mirrored into length and width solely for schema compatibility; derived values are not independent measurements.",
+              "evidence": [
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
+              ]
+            }
+          ],
+          "shell": {
+            "thickness": "thick",
+            "surface": "radially_striated",
+            "outer_coat": null,
+            "membranes": null,
+            "note": "Thick radially striated embryophore characteristic of Taeniidae.",
+            "evidence": [
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          },
+          "color": {
+            "description": "yellow_to_brown",
+            "alternative_description": null,
+            "outer_coat_note": null,
+            "polar_plugs_color": null,
+            "evidence": [
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          },
+          "internal_content": {
+            "description": "Hexacanth oncosphere containing six hooklets.",
+            "contents": "hexacanth_oncosphere",
+            "developmental_state": "embryonated",
+            "segmentation": null,
+            "oncosphere_size_um": null,
+            "hooklet_count": 6,
+            "hooklet_description": "Six embryonic hooklets arranged in three pairs.",
+            "additional_features": [],
+            "evidence": [
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          },
+          "markers": [
+            {
+              "marker_id": "M_TAE_RADIAL_STRIATED_EMBRYOPHORE",
+              "name": "radially_striated_embryophore",
+              "label_ru": "Радиально исчерченный эмбриофор (radially_striated_embryophore)",
+              "description": "Radially striated embryophore with prominent radial wall striations.",
+              "count": null,
+              "distribution": null,
+              "diagnostic_value": "characteristic",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
+              ]
+            },
+            {
+              "marker_id": "M_HEXACANTH_ONCOSPHERE",
+              "name": "hexacanth_oncosphere",
+              "label_ru": "Шестикрючная онкосфера (hexacanth_oncosphere)",
+              "description": "Hexacanth oncosphere containing six hooklets arranged in three pairs.",
+              "count": 6,
+              "distribution": null,
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
+              ]
+            }
+          ],
+          "contradicting_markers": [
+            {
+              "marker_id": "M_BIPOLAR_PLUGS",
+              "name": "bipolar_plugs",
+              "when_state": "present",
+              "reason": "Bipolar plugs are characteristic of Trichuris-like eggs rather than Taenia spp.",
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            }
+          ]
+        }
+      ],
+      "shell_coat_modifications": [],
+      "differential_comparator_refs": [
+        "COMP_TAENIA_SPP",
+        "COMP_HYMENOLEPIS_DIMINUTA"
+      ],
+      "limitations": {
+        "diagnostic_method": [
+          "Eggs of Taenia solium and Taenia saginata are morphologically indistinguishable by microscopy."
+        ],
+        "morphological_identification": [
+          "A radially striated embryophore is characteristic of Taeniidae rather than exclusive to the genus Taenia; other Taeniidae, including Echinococcus spp., cannot be excluded by egg morphology alone."
+        ],
+        "image_interpretation": [
+          "Requires calibrated scale and adequate focus to resolve radial striations and internal oncosphere structures."
+        ],
+        "taxonomic_identification": [
+          "Species-level differentiation within Taenia and exclusion of non-Taenia Taeniidae require additional diagnostic context."
+        ]
+      },
+      "references": [
+        "CDC_MORPH_001",
+        "WHO_SANPARA_001"
+      ]
+    },
+    {
+      "organism_id": "FAS_001",
+      "scientific_name": "Fasciola spp.",
+      "common_name": "Liver flukes",
+      "taxonomic_group": "Trematoda",
+      "diagnostic_stage": "egg",
+      "requires_internal_structures_for_qc": false,
+      "specimen": {
+        "preferred": "stool",
+        "methods": [
+          "direct_wet_mount",
+          "formalin_ethyl_acetate_concentration"
+        ],
+        "alternative_methods": [],
+        "collection_notes": "Eggs are passed in stool after adult flukes reside in the biliary ducts; timing of egg shedding and clinical context must be considered.",
+        "evidence": [
+          "CDC_FAS_001",
+          "CDC_FAS_CLIN_001"
+        ]
+      },
+      "variants": [
+        {
+          "variant_id": "FAS_001_EGG",
+          "name": "unembryonated_egg",
+          "is_form_of_parent_species": true,
+          "developmental_status": "unembryonated_when_passed_in_stool",
+          "shape": {
+            "description": "oval",
+            "alternative_description": "broadly_ellipsoidal",
+            "diagnostic_value": "supporting",
+            "evidence": [
+              "CDC_FAS_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "size_ranges_um": [
+            {
+              "range_id": "FAS_CDC_001",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
+              "length": {
+                "min": 130,
+                "max": 150
+              },
+              "width": {
+                "min": 60,
+                "max": 90
+              },
+              "overall_size": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_FAS_001"
+              ],
+              "note": "Keep separate from CDC morphological comparison range; size alone does not reliably differentiate Fasciola from Fasciolopsis.",
+              "evidence": [
+                "CDC_FAS_001"
+              ]
+            },
+            {
+              "range_id": "FAS_CDC_MORPH_001",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
+              "length": {
+                "min": 120,
+                "max": 150
+              },
+              "width": {
+                "min": 63,
+                "max": 90
+              },
+              "overall_size": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_MORPH_001"
+              ],
+              "note": "Keep separate from CDC DPDx Fascioliasis range.",
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "shell": {
+            "thickness": "thin",
+            "surface": "smooth",
+            "outer_coat": null,
+            "membranes": null,
+            "note": "Broadly ellipsoidal or oval unembryonated egg with an operculum at one pole and possible roughening or irregularity at the abopercular pole.",
+            "evidence": [
+              "CDC_FAS_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "color": {
+            "description": "yellow_to_brown",
+            "alternative_description": null,
+            "outer_coat_note": null,
+            "polar_plugs_color": null,
+            "evidence": [
+              "CDC_FAS_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "internal_content": {
+            "description": "Unembryonated contents with vitelline cells; internal structures may be indistinct or poorly differentiated.",
+            "contents": "vitelline_cells_unembryonated",
+            "developmental_state": "unembryonated",
+            "segmentation": null,
+            "oncosphere_size_um": null,
+            "hooklet_count": null,
+            "hooklet_description": null,
+            "additional_features": [
+              "Operculum at one pole",
+              "Possible abopercular roughening"
+            ],
+            "evidence": [
+              "CDC_FAS_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "markers": [
+            {
+              "marker_id": "M_FAS_OPERCULUM",
+              "name": "operculum",
+              "label_ru": "Крышечка на полюсе яйца (operculum)",
+              "description": "Presence of an operculum at one pole of the egg.",
+              "count": 1,
+              "distribution": "at_one_pole",
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_FAS_001",
+                "CDC_FAS_BUSKI_001",
+                "CDC_MORPH_001"
+              ]
+            },
+            {
+              "marker_id": "M_FAS_ABOPERCULAR_ROUGHENING",
+              "name": "abopercular_roughening",
+              "label_ru": "Шероховатость противоположного полюса (abopercular_roughening)",
+              "description": "Roughened or irregular shell area at the pole opposite the operculum.",
+              "count": null,
+              "distribution": "opposite_operculum",
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_FAS_001",
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "contradicting_markers": []
+        }
+      ],
+      "shell_coat_modifications": [],
+      "differential_comparator_refs": [
+        "COMP_FASCIOLOPSIS_BUSKI",
+        "COMP_ECHINOSTOMA_SPP",
+        "COMP_GASTRODISCOIDES_HOMINIS"
+      ],
+      "limitations": {
+        "diagnostic_method": [
+          "Egg shedding may be delayed or intermittent, and clinical context is required alongside stool microscopy."
+        ],
+        "morphological_identification": [
+          "Fasciola spp. eggs closely overlap with Fasciolopsis buski in size and presence of an operculum; morphology alone does not reliably exclude comparators.",
+          "Neither marker is assigned as a species-unique characteristic marker because opercula occur in other trematodes and abopercular roughening is not strictly specific.",
+          "Pseudofascioliasis: eggs detected in stool after ingestion of infected animal liver may represent gastrointestinal transit rather than true active infection."
+        ],
+        "image_interpretation": [
+          "Requires calibrated scale and adequate focus to evaluate operculum, pole contour, and indistinct internal structures."
+        ],
+        "taxonomic_identification": [
+          "Fasciola hepatica and Fasciola gigantica cannot be reliably differentiated by egg morphology alone.",
+          "Epidemiological significance of Fasciola in livestock in Uzbekistan does not establish widespread human fascioliasis prevalence."
+        ]
+      },
+      "references": [
+        "CDC_FAS_001",
+        "CDC_FAS_BUSKI_001",
+        "CDC_MORPH_001",
+        "CDC_FAS_CLIN_001"
+      ]
+    }
+  ],
+  "differential_comparisons": {
+    "is_target_species": false,
+    "comparators": [
+      {
+        "comparator_id": "COMP_ASCARIS_SUUM",
+        "scientific_name": "Ascaris suum",
+        "comparator_type": "closely_related_species",
+        "compared_against_organism_id": "ASC_001",
+        "distinguishing_features": [
+          "Egg morphology may overlap with Ascaris lumbricoides.",
+          "Routine egg morphology does not reliably establish species identity."
+        ],
+        "interpretation": "Do not assign species-level certainty from egg morphology alone.",
+        "evidence": [
+          "CDC_ASC_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_HYMENOLEPIS_DIMINUTA",
+        "scientific_name": "Hymenolepis diminuta",
+        "comparator_type": "differential_morphological_comparator",
+        "compared_against_organism_id": "HYM_NANA_001",
+        "size_ranges_um": [
+          {
+            "range_id": "HYM_DIM_CDC_MORPH",
+            "range_type": "reference_reported_range",
+            "length": {
+              "min": 70,
+              "max": 86
+            },
+            "width": {
+              "min": 60,
+              "max": 80
+            },
+            "unit": "micrometer",
+            "source_ids": [
+              "CDC_MORPH_001"
+            ],
+            "evidence": [
+              "CDC_MORPH_001"
+            ]
+          }
+        ],
+        "distinguishing_features": [
+          "Larger than typical Hymenolepis nana egg.",
+          "Outer membrane is striated.",
+          "Inner membrane is thin.",
+          "Six-hooked oncosphere is present.",
+          "Polar filaments are absent.",
+          "Polar structures are rudimentary."
+        ],
+        "interpretation": "The absence of polar filaments and larger egg dimensions support Hymenolepis diminuta when the relevant structures are adequately observable.",
+        "evidence": [
+          "CDC_HYM_001",
+          "CDC_MORPH_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_TAENIA_SPP",
+        "scientific_name": "Taenia spp.",
+        "comparator_type": "differential_morphological_comparator",
+        "compared_against_organism_id": "HYM_NANA_001",
+        "distinguishing_features": [
+          "Spherical egg.",
+          "Thick radially striated embryophore.",
+          "Six-hooked oncosphere.",
+          "Polar filaments are not described as a characteristic feature.",
+          "Eggs of Taenia solium and Taenia saginata are morphologically indistinguishable."
+        ],
+        "interpretation": "Radially striated embryophore and absence of characteristic Hymenolepis polar filaments support Taenia spp. identification.",
+        "evidence": [
+          "CDC_MORPH_001",
+          "WHO_SANPARA_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_DIPYLIDIUM_CANINUM",
+        "scientific_name": "Dipylidium caninum",
+        "comparator_type": "differential_morphological_comparator",
+        "compared_against_organism_id": "HYM_NANA_001",
+        "size_ranges_um": [
+          {
+            "range_id": "DIP_CAN_CDC_MORPH",
+            "range_type": "reference_reported_range",
+            "length": {
+              "min": 31,
+              "max": 50
+            },
+            "width": {
+              "min": 27,
+              "max": 48
+            },
+            "unit": "micrometer",
+            "source_ids": [
+              "CDC_MORPH_001"
+            ],
+            "evidence": [
+              "CDC_MORPH_001"
+            ]
+          }
+        ],
+        "distinguishing_features": [
+          "Eggs are commonly enclosed in egg packets.",
+          "Multiple eggs may be present within one capsule.",
+          "Six-hooked oncosphere is present.",
+          "Individual eggs may be released when egg packets rupture."
+        ],
+        "interpretation": "The presence of multiple eggs enclosed in a common capsule is an important distinguishing feature.",
+        "evidence": [
+          "CDC_MORPH_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_CAPILLARIA_PHILIPPINENSIS",
+        "scientific_name": "Capillaria philippinensis",
+        "comparator_type": "differential_morphological_comparator",
+        "compared_against_organism_id": "TRI_001",
+        "size_ranges_um": [
+          {
+            "range_id": "CAP_PHIL_CDC",
+            "range_type": "reference_reported_range",
+            "length": {
+              "min": 35,
+              "max": 45
+            },
+            "width": {
+              "min": 20,
+              "max": 25
+            },
+            "unit": "micrometer",
+            "source_ids": [
+              "CDC_CAP_001"
+            ],
+            "evidence": [
+              "CDC_CAP_001"
+            ]
+          }
+        ],
+        "distinguishing_features": [
+          "Smaller egg than typical Trichuris trichiura egg.",
+          "Striated shell.",
+          "Two flat polar prominences.",
+          "Unembryonated when passed in feces."
+        ],
+        "evidence": [
+          "CDC_CAP_001",
+          "WHO_BENCH_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_CAPILLARIA_AEROPHILA",
+        "scientific_name": "Capillaria aerophila",
+        "comparator_type": "differential_morphological_comparator",
+        "compared_against_organism_id": "TRI_001",
+        "size_ranges_um": [
+          {
+            "range_id": "CAP_AERO_WHO",
+            "range_type": "reference_reported_range",
+            "length": {
+              "min": 59,
+              "max": 80
+            },
+            "width": {
+              "min": 30,
+              "max": 40
+            },
+            "unit": "micrometer",
+            "source_ids": [
+              "WHO_BENCH_001"
+            ],
+            "evidence": [
+              "WHO_BENCH_001"
+            ]
+          }
+        ],
+        "distinguishing_features": [
+          "Larger egg than typical Trichuris trichiura egg.",
+          "Greyish coloration.",
+          "Thin shell.",
+          "Poorly evident bipolar prominences."
+        ],
+        "note": "Included as a morphological comparison, not as a typical intestinal helminth.",
+        "evidence": [
+          "WHO_BENCH_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_FASCIOLOPSIS_BUSKI",
+        "scientific_name": "Fasciolopsis buski",
+        "comparator_type": "closely_related_trematode",
+        "compared_against_organism_id": "FAS_001",
+        "distinguishing_features": [
+          "Marked morphological similarity to Fasciola spp. eggs.",
+          "Substantial overlap in egg dimensions.",
+          "Operculated egg morphology.",
+          "Egg morphology alone may not reliably exclude Fasciolopsis buski."
+        ],
+        "interpretation": "Requires parasitologist review with clinical and epidemiological context when distinguishing Fasciola spp. from Fasciolopsis buski.",
+        "evidence": [
+          "CDC_FAS_BUSKI_001",
+          "CDC_FAS_001",
+          "CDC_MORPH_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_ECHINOSTOMA_SPP",
+        "scientific_name": "Echinostoma spp.",
+        "comparator_type": "morphologically_similar_trematode",
+        "compared_against_organism_id": "FAS_001",
+        "distinguishing_features": [
+          "Potential trematode morphological overlap with Fasciola spp. eggs.",
+          "Operculated morphology requires differential consideration in borderline cases."
+        ],
+        "interpretation": "Consider as a differential trematode comparator when egg features are borderline.",
+        "evidence": [
+          "CDC_FAS_001",
+          "CDC_MORPH_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_GASTRODISCOIDES_HOMINIS",
+        "scientific_name": "Gastrodiscoides hominis",
+        "comparator_type": "morphologically_similar_trematode",
+        "compared_against_organism_id": "FAS_001",
+        "distinguishing_features": [
+          "Potential trematode differential candidate in borderline morphological evaluations."
+        ],
+        "interpretation": "Evaluate alongside clinical and epidemiological context rather than egg morphology alone.",
+        "evidence": [
+          "CDC_FAS_001",
+          "CDC_MORPH_001"
+        ]
+      }
+    ],
+    "artifacts_and_non_parasitic_objects": [
+      {
+        "artifact_id": "ART_GENERIC_MIMIC",
+        "category": "non_target_or_artifact",
+        "handling_rule": "Do not force-match artifacts, debris, plant fibers, or ambiguous objects to ASC_001, HYM_NANA_001, TRI_001, ENT_001, TAE_001, or FAS_001; mark result as uncertain or non-target and recommend expert review.",
+        "evidence": []
+      }
+    ]
+  },
+  "source_registry": {
+    "CDC_ASC_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Ascariasis",
+      "url": "https://www.cdc.gov/dpdx/ascariasis/"
+    },
+    "CDC_HYM_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Hymenolepiasis",
+      "url": "https://www.cdc.gov/dpdx/hymenolepiasis/index.html"
+    },
+    "CDC_TRI_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Trichuriasis",
+      "url": "https://www.cdc.gov/dpdx/trichuriasis/"
+    },
+    "CDC_ENT_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Enterobiasis",
+      "url": "https://www.cdc.gov/dpdx/enterobiasis/"
+    },
+    "CDC_MORPH_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Morphological Comparison of Intestinal Parasites",
+      "url": "https://www.cdc.gov/dpdx/diagnosticProcedures/stool/morphcomp.html"
+    },
+    "CDC_CAP_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Intestinal Capillariasis",
+      "url": "https://www.cdc.gov/dpdx/intestinalCapillariasis/"
+    },
+    "CDC_FAS_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Fascioliasis",
+      "url": "https://www.cdc.gov/dpdx/fascioliasis/index.html"
+    },
+    "CDC_FAS_BUSKI_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Fasciolopsiasis",
+      "url": "https://www.cdc.gov/dpdx/fasciolopsiasis/"
+    },
+    "CDC_FAS_CLIN_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "Clinical Overview of Fasciola",
+      "url": "https://www.cdc.gov/liver-flukes/hcp/clinical-overview-fasciola/"
+    },
+    "WHO_BENCH_001": {
+      "organization": "World Health Organization",
+      "title": "Bench Aids for the Diagnosis of Intestinal Parasites, 2nd edition",
+      "year": 2019,
+      "url": "https://www.who.int/publications/i/item/9789241515344"
+    },
+    "WHO_SANPARA_001": {
+      "organization": "World Health Organization, Regional Office for the Eastern Mediterranean",
+      "title": "Integrated Guide to Sanitary Parasitology",
+      "year": 2004,
+      "url": "https://iris.who.int/bitstream/handle/10665/116408/dsa606.pdf"
+    },
+    "HN_FINE_001": {
+      "organization": "Cambridge University Press",
+      "authors": [
+        "I. Fairweather",
+        "L. T. Threadgold"
+      ],
+      "title": "Hymenolepis nana: the fine structure of the embryonic envelopes",
+      "journal": "Parasitology",
+      "year": 1981,
+      "volume": 82,
+      "issue": 3,
+      "pages": "429-443",
+      "doi": "10.1017/S0031182000066968",
+      "url": "https://doi.org/10.1017/S0031182000066968"
+    }
   }
-
-  measured_str = (
-      f"{length_um} × {width_um} мкм"
-      if length_um is not None and width_um is not None
-      else f"длина={length_um}, ширина={width_um} мкм"
-  )
-
-  mismatches: List[Dict[str, Any]] = []
-  for chk in anchor.get("size_checks", []):
-    status = chk.get("status")
-    if status not in ("outside_range", "partial_match"):
-      continue
-    range_id = chk.get("range_id")
-    kb_range = kb_ranges_by_id.get(range_id, {})
-    origin = chk.get("measurement_origin") or kb_range.get(
-        "measurement_origin", "unspecified"
-    )
-    source_ids = chk.get("source_ids") or kb_range.get("source_ids") or []
-    bounds_str = _format_range_bounds(kb_range)
-    sources_str = ", ".join(source_ids) if source_ids else "источник не указан"
-
-    if origin == "derived_from_diameter":
-      origin_note = (
-          f"В базе знаний используется опубликованный {bounds_str}, "
-          "условно представленный по двум осям (производное от диаметра, "
-          "не два независимых измерения)."
-      )
-    else:
-      origin_note = f"Эталонный диапазон KB: {bounds_str}."
-
-    severity_note = (
-        "Это существенное ограничение морфологической совместимости."
-        if status == "outside_range"
-        else "Частичное расхождение по осям или границам диапазона."
-    )
-
-    mismatches.append({
-        "range_id": range_id,
-        "range_type": chk.get("range_type"),
-        "measurement_origin": origin,
-        "source_ids": source_ids,
-        "status": status,
-        "measured": measured_str,
-        "kb_bounds": bounds_str,
-        "message": (
-            f"Размерные характеристики ({measured_str}) имеют статус "
-            f"'{status}' относительно диапазона {range_id} ({sources_str}) "
-            f"для {candidate_name}. {origin_note} {severity_note}"
-        ),
-    })
-  return mismatches
-
-
-def build_structured_report(
-    report: Dict[str, Any],
-    observation: Optional[Dict[str, Any]] = None,
-    kb: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
-  """Собирает структурированный человекочитаемый отчёт из результата движка."""
-  id_status = report.get("identification_status") or (
-      "identified"
-      if report.get("status") == "candidate_identified"
-      else ("none" if report.get("identification_level") == "none" else "uncertain")
-  )
-  primary = report.get("primary_hypothesis")
-  leading = report.get("leading_hypothesis") or report.get(
-      "morphological_hypothesis"
-  )
-  anchor = primary or leading
-
-  org_id = anchor.get("organism_id") if anchor else None
-  org_spec = _find_organism_spec(kb, org_id)
-  variant_spec = _find_variant_spec(
-      kb,
-      org_id,
-      anchor.get("variant_id") if anchor else None,
-  )
-  candidate_name = anchor.get("scientific_name", "кандидата") if anchor else ""
-  marker_labels = _build_marker_labels(kb)
-
-  obs_markers = (observation or {}).get("markers") or {}
-  marker_states = {
-      "present": [k for k, v in obs_markers.items() if v == "present"],
-      "absent": [k for k, v in obs_markers.items() if v == "absent"],
-      "unobservable": [k for k, v in obs_markers.items() if v == "unobservable"],
-      "not_detected": [k for k, v in obs_markers.items() if v == "not_detected"],
-  }
-
-  # Дифференциальные компараторы, возвращённые HME Engine.
-  # Не смешивать их с alternative_candidates:
-  # компараторы не являются целевыми организмами HME.
-  comparator_hints = report.get("comparator_hints")
-  if comparator_hints is None:
-    comparator_hints = (report.get("llm_payload") or {}).get(
-        "comparator_hints", []
-    )
-  comparator_hints = comparator_hints or []
-
-  taxonomic_limitations = list(
-      (org_spec.get("limitations") or {}).get("taxonomic_identification")
-      or []
-  )
-
-  size_evidence: List[Dict[str, Any]] = []
-  if anchor:
-    for chk in anchor.get("size_checks", []):
-      size_evidence.append({
-          "range_id": chk.get("range_id"),
-          "range_type": chk.get("range_type"),
-          "measurement_origin": chk.get("measurement_origin", "unspecified"),
-          "source_ids": chk.get("source_ids", []),
-          "status": chk.get("status"),
-          "matched": chk.get("matched"),
-          "reason": chk.get("reason"),
-      })
-
-  morphological_mismatches = _compute_morphological_mismatches(
-      observation, variant_spec, candidate_name
-  )
-  size_mismatches = _build_size_mismatches(
-      observation, anchor, variant_spec, candidate_name
-  )
-
-  rationale: List[str] = []
-  if anchor:
-    confirmed_chars = anchor.get("confirmed_characteristic_markers") or []
-    if confirmed_chars:
-      formatted_chars = [marker_labels.get(m, m) for m in confirmed_chars]
-      rationale.append(
-          "Подтверждены характерные маркеры: "
-          + ", ".join(formatted_chars)
-          + "."
-      )
-    else:
-      rationale.append(
-          "Характерный маркер не подтверждён; оценка носит гипотетический характер."
-      )
-    rationale.extend(anchor.get("matched_evidence", []))
-
-  return {
-      "identification_status": id_status,
-      "confirmed_candidate": primary,
-      "leading_hypothesis": leading,
-      "rationale": rationale,
-      "alternatives": report.get("alternative_candidates", []),
-      "comparator_hints": comparator_hints,
-      "taxonomic_limitations": taxonomic_limitations,
-      "conflicting_evidence": report.get("conflicting_evidence", []),
-      "marker_states": marker_states,
-      "marker_labels": marker_labels,
-      "size_evidence": size_evidence,
-      "morphological_mismatches": morphological_mismatches,
-      "size_mismatches": size_mismatches,
-      "diagnostic_contradictions": (
-          anchor.get("contradictions", []) if anchor else []
-      ),
-      "limiting_factors": report.get("limiting_factors", []),
-      "recommend_expert_review": bool(
-          report.get("recommend_expert_review", True)
-      ),
-      "reason": report.get("reason"),
-  }
-
-
-def render_detailed_text_report(
-    report: Dict[str, Any],
-    observation: Optional[Dict[str, Any]] = None,
-    kb: Optional[Dict[str, Any]] = None,
-) -> str:
-  """Формирует структурированный текстовый отчёт без дублирующих разделов."""
-  data = build_structured_report(report, observation, kb)
-  marker_labels = data.get("marker_labels") or {}
-  lines: List[str] = []
-  section_num = 1
-
-  status_map = {
-      "identified": "Подтверждённый кандидат (в рамках правил KB)",
-      "uncertain": "Неопределённый",
-      "none": "Недостаточно данных",
-  }
-  lines.append(
-      f"{section_num}. Идентификационный статус: "
-      + status_map.get(
-          data["identification_status"], data["identification_status"]
-      )
-  )
-  if data["reason"]:
-    lines.append(f"   Причина статуса: {data['reason']}")
-  section_num += 1
-
-  if data["confirmed_candidate"]:
-    c = data["confirmed_candidate"]
-    lines.append(
-        f"{section_num}. Ведущая гипотеза (подтверждённый кандидат): "
-        f"{c['scientific_name']} ({c['variant_name']}, score={c['score']})"
-    )
-  elif data["leading_hypothesis"]:
-    h = data["leading_hypothesis"]
-    lines.append(
-        f"{section_num}. Ведущая морфологическая гипотеза: "
-        f"{h['scientific_name']} ({h['variant_name']}, score={h['score']})"
-    )
-  else:
-    lines.append(f"{section_num}. Ведущая морфологическая гипотеза: не сформирована.")
-  section_num += 1
-
-  lines.append(f"{section_num}. Обоснование ведущего кандидата:")
-  if observation:
-    qc = observation.get("quality") or {}
-    cal = bool(observation.get("calibrated_scale", False))
-    dims = (
-        f"{observation.get('length_um')} × {observation.get('width_um')} мкм"
-        if cal
-        else "масштаб не откалиброван"
-    )
-    lines.append(
-        f"   Наблюдения: QC(focus={qc.get('is_focused')}, "
-        f"light={qc.get('adequate_lighting')}, "
-        f"bounds={qc.get('boundaries_visible')}, "
-        f"internal={qc.get('internal_structures_readable')}); "
-        f"размеры={dims}; форма={observation.get('shape') or 'не указана'}; "
-        f"оболочка={observation.get('shell_thickness') or 'не указана'}; "
-        f"цвет={observation.get('color') or 'не указан'}."
-    )
-  for item in data["rationale"] or ["обоснование отсутствует."]:
-    lines.append(f"   - {item}")
-  section_num += 1
-
-  lines.append(
-      f"{section_num}. Значимые альтернативные кандидаты "
-      "и дифференциальные компараторы:"
-  )
-  if data["conflicting_evidence"]:
-    lines.append("   Альтернативные кандидаты с конфликтующими признаками:")
-    for ev in data["conflicting_evidence"]:
-      lines.append(
-          f"   - [Конфликт] {ev['scientific_name']} "
-          f"({ev['organism_id']}): "
-          f"characteristic={ev['confirmed_characteristic_markers']}, "
-          f"score={ev['score']}"
-      )
-  if data["alternatives"]:
-    lines.append("   Другие целевые кандидаты HME:")
-    for alt in data["alternatives"]:
-      reasons = "; ".join(alt.get("reasons_not_confirmed", []))
-      lines.append(
-          f"   - {alt['scientific_name']} ({alt['organism_id']}, "
-          f"score={alt['score']}): {reasons}"
-      )
-  if not data["conflicting_evidence"] and not data["alternatives"]:
-    lines.append(
-        "   Другие значимые кандидаты среди целевых организмов HME не выделены."
-    )
-
-  if data["comparator_hints"]:
-    lines.append("   Дифференциальные компараторы из базы знаний:")
-    for comp in data["comparator_hints"]:
-      name = comp.get("scientific_name", "Неизвестный компаратор")
-      comp_type = comp.get("comparator_type", "тип не указан")
-      interpretation = comp.get("interpretation", "")
-      size_status = comp.get("size_status")
-      size_compatible = comp.get("size_compatible")
-
-      lines.append(f"   - {name} ({comp_type}).")
-      if interpretation:
-        lines.append(f"     Интерпретация: {interpretation}")
-      if size_status is not None:
-        lines.append(f"     Размерное соответствие: {size_status}")
-      elif size_compatible is not None:
-        lines.append(
-            "     Размерное соответствие: "
-            + ("совместимо" if size_compatible else "не совместимо")
-        )
-      else:
-        lines.append("     Размерное соответствие: не оценивалось.")
-  else:
-    lines.append(
-        "   Дифференциальные компараторы для данной гипотезы "
-        "в выходных данных движка отсутствуют."
-    )
-  section_num += 1
-
-  ms = data["marker_states"]
-  lines.append(f"{section_num}. Состояния диагностических признаков:")
-  for st_key in ("present", "absent", "unobservable", "not_detected"):
-    formatted = [marker_labels.get(m, m) for m in ms[st_key]]
-    lines.append(f"   - {st_key}: {', '.join(formatted) or 'нет'}")
-  if data["comparator_hints"]:
-    lines.append("   Дифференциальные ограничения, связанные с компараторами:")
-    for comp in data["comparator_hints"]:
-      name = comp.get("scientific_name", "Неизвестный компаратор")
-      interpretation = comp.get("interpretation")
-      if interpretation:
-        lines.append(f"   - {name}: {interpretation}")
-  if data["taxonomic_limitations"]:
-    lines.append("   Таксономические ограничения идентификации (KB):")
-    for t_lim in data["taxonomic_limitations"]:
-      lines.append(f"   - {t_lim}")
-  section_num += 1
-
-  lines.append(f"{section_num}. Морфологические несоответствия:")
-  if data["morphological_mismatches"]:
-    for mm in data["morphological_mismatches"]:
-      lines.append(f"   - {mm['message']}")
-  else:
-    lines.append("   - Несоответствий по доступным полям KB не выявлено.")
-  section_num += 1
-
-  lines.append(f"{section_num}. Размерные свидетельства и несоответствия:")
-  if data["size_mismatches"]:
-    for sm in data["size_mismatches"]:
-      lines.append(f"   - {sm['message']}")
-  if data["size_evidence"]:
-    for s in data["size_evidence"]:
-      src = ", ".join(s.get("source_ids") or []) or "источник не указан"
-      lines.append(
-          f"   - Диапазон {s['range_id']} ({s['range_type']}, "
-          f"origin={s['measurement_origin']}, источники={src}): {s['status']}"
-      )
-  else:
-    lines.append("   - Размерные диапазоны не оценивались.")
-  section_num += 1
-
-  lines.append(f"{section_num}. Диагностические противоречия:")
-  if data["diagnostic_contradictions"]:
-    for c_msg in data["diagnostic_contradictions"]:
-      lines.append(f"   - {c_msg}")
-  else:
-    lines.append("   - Диагностические противоречия не зафиксированы.")
-  section_num += 1
-
-  lines.append(f"{section_num}. Итоговые ограничения интерпретации:")
-  for lf in data["limiting_factors"] or ["нет"]:
-    lines.append(f"   - {lf}")
-  lines.append(
-      "   Рекомендация: требуется проверка врачом-паразитологом / экспертом."
-      if data["recommend_expert_review"]
-      else "   Дополнительная проверка не отмечена."
-  )
-  return "\n".join(lines)
+}
