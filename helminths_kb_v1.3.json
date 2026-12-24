@@ -1,6 +1,6 @@
 {
   "schema_version": "1.3",
-  "database_scope": "Intestinal helminth egg morphology knowledge base for HME",
+  "database_scope": "Helminth egg morphology knowledge base for HME",
   "taxonomy_rules": {
     "target_organisms_only": true,
     "allowed_organism_ids": [
@@ -8,7 +8,8 @@
       "HYM_NANA_001",
       "TRI_001",
       "ENT_001",
-      "TAE_001"
+      "TAE_001",
+      "FAS_001"
     ],
     "rule_summary": "Only target diagnostic helminth species belong in organisms[]. Morphological variants remain forms of their parent species; shell coat alterations are modifications, not separate taxa or variants; differential comparators and artifacts reside outside organisms[]."
   },
@@ -1182,6 +1183,201 @@
         "CDC_MORPH_001",
         "WHO_SANPARA_001"
       ]
+    },
+    {
+      "organism_id": "FAS_001",
+      "scientific_name": "Fasciola spp.",
+      "common_name": "Liver flukes",
+      "taxonomic_group": "Trematoda",
+      "diagnostic_stage": "egg",
+      "requires_internal_structures_for_qc": false,
+      "specimen": {
+        "preferred": "stool",
+        "methods": [
+          "direct_wet_mount",
+          "formalin_ethyl_acetate_concentration"
+        ],
+        "alternative_methods": [],
+        "collection_notes": "Eggs are passed in stool after adult flukes reside in the biliary ducts; timing of egg shedding and clinical context must be considered.",
+        "evidence": [
+          "CDC_FAS_001",
+          "CDC_FAS_CLIN_001"
+        ]
+      },
+      "variants": [
+        {
+          "variant_id": "FAS_001_EGG",
+          "name": "unembryonated_egg",
+          "is_form_of_parent_species": true,
+          "developmental_status": "unembryonated_when_passed_in_stool",
+          "shape": {
+            "description": "oval",
+            "alternative_description": "broadly_ellipsoidal",
+            "diagnostic_value": "supporting",
+            "evidence": [
+              "CDC_FAS_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "size_ranges_um": [
+            {
+              "range_id": "FAS_CDC_001",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
+              "length": {
+                "min": 130,
+                "max": 150
+              },
+              "width": {
+                "min": 60,
+                "max": 90
+              },
+              "overall_size": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_FAS_001"
+              ],
+              "note": "Keep separate from CDC morphological comparison range; size alone does not reliably differentiate Fasciola from Fasciolopsis.",
+              "evidence": [
+                "CDC_FAS_001"
+              ]
+            },
+            {
+              "range_id": "FAS_CDC_MORPH_001",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
+              "length": {
+                "min": 120,
+                "max": 150
+              },
+              "width": {
+                "min": 63,
+                "max": 90
+              },
+              "overall_size": null,
+              "unit": "micrometer",
+              "source_ids": [
+                "CDC_MORPH_001"
+              ],
+              "note": "Keep separate from CDC DPDx Fascioliasis range.",
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "shell": {
+            "thickness": "thin",
+            "surface": "smooth",
+            "outer_coat": null,
+            "membranes": null,
+            "note": "Broadly ellipsoidal or oval unembryonated egg with an operculum at one pole and possible roughening or irregularity at the abopercular pole.",
+            "evidence": [
+              "CDC_FAS_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "color": {
+            "description": "yellow_to_brown",
+            "alternative_description": null,
+            "outer_coat_note": null,
+            "polar_plugs_color": null,
+            "evidence": [
+              "CDC_FAS_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "internal_content": {
+            "description": "Unembryonated contents with vitelline cells; internal structures may be indistinct or poorly differentiated.",
+            "contents": "vitelline_cells_unembryonated",
+            "developmental_state": "unembryonated",
+            "segmentation": null,
+            "oncosphere_size_um": null,
+            "hooklet_count": null,
+            "hooklet_description": null,
+            "additional_features": [
+              "Operculum at one pole",
+              "Possible abopercular roughening"
+            ],
+            "evidence": [
+              "CDC_FAS_001",
+              "CDC_MORPH_001"
+            ]
+          },
+          "markers": [
+            {
+              "marker_id": "M_FAS_OPERCULUM",
+              "name": "operculum",
+              "label_ru": "Крышечка на полюсе яйца (operculum)",
+              "description": "Presence of an operculum at one pole of the egg.",
+              "count": 1,
+              "distribution": "at_one_pole",
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_FAS_001",
+                "CDC_FAS_BUSKI_001",
+                "CDC_MORPH_001"
+              ]
+            },
+            {
+              "marker_id": "M_FAS_ABOPERCULAR_ROUGHENING",
+              "name": "abopercular_roughening",
+              "label_ru": "Шероховатость противоположного полюса (abopercular_roughening)",
+              "description": "Roughened or irregular shell area at the pole opposite the operculum.",
+              "count": null,
+              "distribution": "opposite_operculum",
+              "diagnostic_value": "supporting",
+              "allowed_states": [
+                "present",
+                "absent",
+                "unobservable",
+                "not_detected"
+              ],
+              "modifiable_by": [],
+              "evidence": [
+                "CDC_FAS_001",
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "contradicting_markers": []
+        }
+      ],
+      "shell_coat_modifications": [],
+      "differential_comparator_refs": [
+        "COMP_FASCIOLOPSIS_BUSKI",
+        "COMP_ECHINOSTOMA_SPP",
+        "COMP_GASTRODISCOIDES_HOMINIS"
+      ],
+      "limitations": {
+        "diagnostic_method": [
+          "Egg shedding may be delayed or intermittent, and clinical context is required alongside stool microscopy."
+        ],
+        "morphological_identification": [
+          "Fasciola spp. eggs closely overlap with Fasciolopsis buski in size and presence of an operculum; morphology alone does not reliably exclude comparators.",
+          "Neither marker is assigned as a species-unique characteristic marker because opercula occur in other trematodes and abopercular roughening is not strictly specific.",
+          "Pseudofascioliasis: eggs detected in stool after ingestion of infected animal liver may represent gastrointestinal transit rather than true active infection."
+        ],
+        "image_interpretation": [
+          "Requires calibrated scale and adequate focus to evaluate operculum, pole contour, and indistinct internal structures."
+        ],
+        "taxonomic_identification": [
+          "Fasciola hepatica and Fasciola gigantica cannot be reliably differentiated by egg morphology alone.",
+          "Epidemiological significance of Fasciola in livestock in Uzbekistan does not establish widespread human fascioliasis prevalence."
+        ]
+      },
+      "references": [
+        "CDC_FAS_001",
+        "CDC_FAS_BUSKI_001",
+        "CDC_MORPH_001",
+        "CDC_FAS_CLIN_001"
+      ]
     }
   ],
   "differential_comparisons": {
@@ -1369,13 +1565,60 @@
         "evidence": [
           "WHO_BENCH_001"
         ]
+      },
+      {
+        "comparator_id": "COMP_FASCIOLOPSIS_BUSKI",
+        "scientific_name": "Fasciolopsis buski",
+        "comparator_type": "closely_related_trematode",
+        "compared_against_organism_id": "FAS_001",
+        "distinguishing_features": [
+          "Marked morphological similarity to Fasciola spp. eggs.",
+          "Substantial overlap in egg dimensions.",
+          "Operculated egg morphology.",
+          "Egg morphology alone may not reliably exclude Fasciolopsis buski."
+        ],
+        "interpretation": "Requires parasitologist review with clinical and epidemiological context when distinguishing Fasciola spp. from Fasciolopsis buski.",
+        "evidence": [
+          "CDC_FAS_BUSKI_001",
+          "CDC_FAS_001",
+          "CDC_MORPH_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_ECHINOSTOMA_SPP",
+        "scientific_name": "Echinostoma spp.",
+        "comparator_type": "morphologically_similar_trematode",
+        "compared_against_organism_id": "FAS_001",
+        "distinguishing_features": [
+          "Potential trematode morphological overlap with Fasciola spp. eggs.",
+          "Operculated morphology requires differential consideration in borderline cases."
+        ],
+        "interpretation": "Consider as a differential trematode comparator when egg features are borderline.",
+        "evidence": [
+          "CDC_FAS_001",
+          "CDC_MORPH_001"
+        ]
+      },
+      {
+        "comparator_id": "COMP_GASTRODISCOIDES_HOMINIS",
+        "scientific_name": "Gastrodiscoides hominis",
+        "comparator_type": "morphologically_similar_trematode",
+        "compared_against_organism_id": "FAS_001",
+        "distinguishing_features": [
+          "Potential trematode differential candidate in borderline morphological evaluations."
+        ],
+        "interpretation": "Evaluate alongside clinical and epidemiological context rather than egg morphology alone.",
+        "evidence": [
+          "CDC_FAS_001",
+          "CDC_MORPH_001"
+        ]
       }
     ],
     "artifacts_and_non_parasitic_objects": [
       {
         "artifact_id": "ART_GENERIC_MIMIC",
         "category": "non_target_or_artifact",
-        "handling_rule": "Do not force-match artifacts, debris, plant fibers, or ambiguous objects to ASC_001, HYM_NANA_001, TRI_001, ENT_001, or TAE_001; mark result as uncertain or non-target and recommend expert review.",
+        "handling_rule": "Do not force-match artifacts, debris, plant fibers, or ambiguous objects to ASC_001, HYM_NANA_001, TRI_001, ENT_001, TAE_001, or FAS_001; mark result as uncertain or non-target and recommend expert review.",
         "evidence": []
       }
     ]
@@ -1410,6 +1653,21 @@
       "organization": "Centers for Disease Control and Prevention",
       "title": "DPDx - Intestinal Capillariasis",
       "url": "https://www.cdc.gov/dpdx/intestinalCapillariasis/"
+    },
+    "CDC_FAS_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Fascioliasis",
+      "url": "https://www.cdc.gov/dpdx/fascioliasis/index.html"
+    },
+    "CDC_FAS_BUSKI_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Fasciolopsiasis",
+      "url": "https://www.cdc.gov/dpdx/fasciolopsiasis/"
+    },
+    "CDC_FAS_CLIN_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "Clinical Overview of Fasciola",
+      "url": "https://www.cdc.gov/liver-flukes/hcp/clinical-overview-fasciola/"
     },
     "WHO_BENCH_001": {
       "organization": "World Health Organization",
