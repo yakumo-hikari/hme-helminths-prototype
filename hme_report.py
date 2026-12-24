@@ -1,23 +1,45 @@
 from typing import Any, Dict, List, Optional
 
 
+def _find_organism_spec(
+    kb: Optional[Dict[str, Any]],
+    organism_id: Optional[str],
+) -> Dict[str, Any]:
+  if not kb or not organism_id:
+    return {}
+  for org in kb.get("organisms", []):
+    if org.get("organism_id") == organism_id:
+      return org
+  return {}
+
+
 def _find_variant_spec(
     kb: Optional[Dict[str, Any]],
     organism_id: Optional[str],
     variant_id: Optional[str],
 ) -> Dict[str, Any]:
-  if not kb or not organism_id:
+  org = _find_organism_spec(kb, organism_id)
+  if not org:
     return {}
+  variants = org.get("variants", [])
+  if variant_id:
+    for var in variants:
+      if var.get("variant_id") == variant_id:
+        return var
+  return variants[0] if variants else {}
+
+
+def _build_marker_labels(kb: Optional[Dict[str, Any]]) -> Dict[str, str]:
+  labels: Dict[str, str] = {}
+  if not kb:
+    return labels
   for org in kb.get("organisms", []):
-    if org.get("organism_id") != organism_id:
-      continue
-    variants = org.get("variants", [])
-    if variant_id:
-      for var in variants:
-        if var.get("variant_id") == variant_id:
-          return var
-    return variants[0] if variants else {}
-  return {}
+    for var in org.get("variants", []):
+      for mk in var.get("markers", []):
+        m_id = mk.get("marker_id")
+        if m_id and m_id not in labels:
+          labels[m_id] = mk.get("label_ru") or mk.get("name") or m_id
+  return labels
 
 
 def _format_range_bounds(range_obj: Dict[str, Any]) -> str:
@@ -183,12 +205,15 @@ def build_structured_report(
   )
   anchor = primary or leading
 
+  org_id = anchor.get("organism_id") if anchor else None
+  org_spec = _find_organism_spec(kb, org_id)
   variant_spec = _find_variant_spec(
       kb,
-      anchor.get("organism_id") if anchor else None,
+      org_id,
       anchor.get("variant_id") if anchor else None,
   )
   candidate_name = anchor.get("scientific_name", "кандидата") if anchor else ""
+  marker_labels = _build_marker_labels(kb)
 
   obs_markers = (observation or {}).get("markers") or {}
   marker_states = {
@@ -197,6 +222,21 @@ def build_structured_report(
       "unobservable": [k for k, v in obs_markers.items() if v == "unobservable"],
       "not_detected": [k for k, v in obs_markers.items() if v == "not_detected"],
   }
+
+  # Дифференциальные компараторы, возвращённые HME Engine.
+  # Не смешивать их с alternative_candidates:
+  # компараторы не являются целевыми организмами HME.
+  comparator_hints = report.get("comparator_hints")
+  if comparator_hints is None:
+    comparator_hints = (report.get("llm_payload") or {}).get(
+        "comparator_hints", []
+    )
+  comparator_hints = comparator_hints or []
+
+  taxonomic_limitations = list(
+      (org_spec.get("limitations") or {}).get("taxonomic_identification")
+      or []
+  )
 
   size_evidence: List[Dict[str, Any]] = []
   if anchor:
@@ -220,10 +260,12 @@ def build_structured_report(
 
   rationale: List[str] = []
   if anchor:
-    if anchor.get("confirmed_characteristic_markers"):
+    confirmed_chars = anchor.get("confirmed_characteristic_markers") or []
+    if confirmed_chars:
+      formatted_chars = [marker_labels.get(m, m) for m in confirmed_chars]
       rationale.append(
           "Подтверждены характерные маркеры: "
-          + ", ".join(anchor["confirmed_characteristic_markers"])
+          + ", ".join(formatted_chars)
           + "."
       )
     else:
@@ -238,8 +280,11 @@ def build_structured_report(
       "leading_hypothesis": leading,
       "rationale": rationale,
       "alternatives": report.get("alternative_candidates", []),
+      "comparator_hints": comparator_hints,
+      "taxonomic_limitations": taxonomic_limitations,
       "conflicting_evidence": report.get("conflicting_evidence", []),
       "marker_states": marker_states,
+      "marker_labels": marker_labels,
       "size_evidence": size_evidence,
       "morphological_mismatches": morphological_mismatches,
       "size_mismatches": size_mismatches,
@@ -261,6 +306,7 @@ def render_detailed_text_report(
 ) -> str:
   """Формирует структурированный текстовый отчёт без дублирующих разделов."""
   data = build_structured_report(report, observation, kb)
+  marker_labels = data.get("marker_labels") or {}
   lines: List[str] = []
   section_num = 1
 
@@ -317,14 +363,21 @@ def render_detailed_text_report(
     lines.append(f"   - {item}")
   section_num += 1
 
-  lines.append(f"{section_num}. Значимые альтернативные кандидаты:")
+  lines.append(
+      f"{section_num}. Значимые альтернативные кандидаты "
+      "и дифференциальные компараторы:"
+  )
   if data["conflicting_evidence"]:
+    lines.append("   Альтернативные кандидаты с конфликтующими признаками:")
     for ev in data["conflicting_evidence"]:
       lines.append(
-          f"   - [Конфликт] {ev['scientific_name']} ({ev['organism_id']}): "
-          f"characteristic={ev['confirmed_characteristic_markers']}, score={ev['score']}"
+          f"   - [Конфликт] {ev['scientific_name']} "
+          f"({ev['organism_id']}): "
+          f"characteristic={ev['confirmed_characteristic_markers']}, "
+          f"score={ev['score']}"
       )
   if data["alternatives"]:
+    lines.append("   Другие целевые кандидаты HME:")
     for alt in data["alternatives"]:
       reasons = "; ".join(alt.get("reasons_not_confirmed", []))
       lines.append(
@@ -332,15 +385,54 @@ def render_detailed_text_report(
           f"score={alt['score']}): {reasons}"
       )
   if not data["conflicting_evidence"] and not data["alternatives"]:
-    lines.append("   - Значимые альтернативные кандидаты не выделены.")
+    lines.append(
+        "   Другие значимые кандидаты среди целевых организмов HME не выделены."
+    )
+
+  if data["comparator_hints"]:
+    lines.append("   Дифференциальные компараторы из базы знаний:")
+    for comp in data["comparator_hints"]:
+      name = comp.get("scientific_name", "Неизвестный компаратор")
+      comp_type = comp.get("comparator_type", "тип не указан")
+      interpretation = comp.get("interpretation", "")
+      size_status = comp.get("size_status")
+      size_compatible = comp.get("size_compatible")
+
+      lines.append(f"   - {name} ({comp_type}).")
+      if interpretation:
+        lines.append(f"     Интерпретация: {interpretation}")
+      if size_status is not None:
+        lines.append(f"     Размерное соответствие: {size_status}")
+      elif size_compatible is not None:
+        lines.append(
+            "     Размерное соответствие: "
+            + ("совместимо" if size_compatible else "не совместимо")
+        )
+      else:
+        lines.append("     Размерное соответствие: не оценивалось.")
+  else:
+    lines.append(
+        "   Дифференциальные компараторы для данной гипотезы "
+        "в выходных данных движка отсутствуют."
+    )
   section_num += 1
 
   ms = data["marker_states"]
   lines.append(f"{section_num}. Состояния диагностических признаков:")
-  lines.append(f"   - present: {', '.join(ms['present']) or 'нет'}")
-  lines.append(f"   - absent: {', '.join(ms['absent']) or 'нет'}")
-  lines.append(f"   - unobservable: {', '.join(ms['unobservable']) or 'нет'}")
-  lines.append(f"   - not_detected: {', '.join(ms['not_detected']) or 'нет'}")
+  for st_key in ("present", "absent", "unobservable", "not_detected"):
+    formatted = [marker_labels.get(m, m) for m in ms[st_key]]
+    lines.append(f"   - {st_key}: {', '.join(formatted) or 'нет'}")
+  if data["comparator_hints"]:
+    lines.append("   Дифференциальные ограничения, связанные с компараторами:")
+    for comp in data["comparator_hints"]:
+      name = comp.get("scientific_name", "Неизвестный компаратор")
+      interpretation = comp.get("interpretation")
+      if interpretation:
+        lines.append(f"   - {name}: {interpretation}")
+  if data["taxonomic_limitations"]:
+    lines.append("   Таксономические ограничения идентификации (KB):")
+    for t_lim in data["taxonomic_limitations"]:
+      lines.append(f"   - {t_lim}")
   section_num += 1
 
   lines.append(f"{section_num}. Морфологические несоответствия:")
