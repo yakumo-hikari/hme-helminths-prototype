@@ -1212,7 +1212,7 @@
           "developmental_status": "unembryonated_when_passed_in_stool",
           "shape": {
             "description": "oval",
-            "alternative_description": "broadly_ellipsoidal",
+            "alternative_description": null,
             "diagnostic_value": "supporting",
             "evidence": [
               "CDC_FAS_001",
