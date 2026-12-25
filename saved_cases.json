@@ -1,1 +1,761 @@
-[]
+[
+  {
+    "schema_version": "1.3",
+    "case_id": "CASE_20261225_134813_889947",
+    "title": "Исследование #1",
+    "timestamp": "2026-12-25 13:48:13",
+    "image_name": null,
+    "image_mime": null,
+    "image_b64": null,
+    "inputs": {
+      "quality": {
+        "is_focused": true,
+        "adequate_lighting": true,
+        "boundaries_visible": true,
+        "internal_structures_readable": true
+      },
+      "calibrated_scale": true,
+      "length_um": 32.0,
+      "width_um": 32.0,
+      "shape": "rounded",
+      "shell_thickness": "thick",
+      "color": "yellow_to_brown",
+      "markers": {
+        "M_MAMMILLATED_COAT": "not_detected",
+        "M_REFRACTILE_GRANULES": "not_detected",
+        "M_HN_POLAR_FILAMENTS": "not_detected",
+        "M_HN_DOUBLE_MEMBRANE": "not_detected",
+        "M_HEXACANTH_ONCOSPHERE": "present",
+        "M_BIPOLAR_PLUGS": "absent",
+        "M_THICK_SMOOTH_SHELL": "not_detected",
+        "M_UNILATERAL_FLATTENING": "not_detected",
+        "M_TAE_RADIAL_STRIATED_EMBRYOPHORE": "present",
+        "M_FAS_OPERCULUM": "not_detected",
+        "M_FAS_ABOPERCULAR_ROUGHENING": "not_detected"
+      }
+    },
+    "report": {
+      "status": "candidate_identified",
+      "identification_status": "identified",
+      "label": null,
+      "reason": null,
+      "identification_level": "species_candidate",
+      "primary_hypothesis": {
+        "organism_id": "TAE_001",
+        "scientific_name": "Taenia spp.",
+        "variant_id": "TAE_001_EGG",
+        "variant_name": "embryonated_egg",
+        "score": 9.0,
+        "matched_evidence": [
+          "Маркер подтверждён: radially_striated_embryophore (+3.0)",
+          "Маркер подтверждён: hexacanth_oncosphere (+1.5)",
+          "Форма совпадает: rounded",
+          "Толщина оболочки совпадает: thick",
+          "Цвет совпадает: yellow_to_brown",
+          "Размеры полностью совпадают с эталонным диапазоном источника."
+        ],
+        "confirmed_characteristic_markers": [
+          "M_TAE_RADIAL_STRIATED_EMBRYOPHORE"
+        ],
+        "confirmed_supporting_markers": [
+          "M_HEXACANTH_ONCOSPHERE"
+        ],
+        "absent_markers": [],
+        "unobservable_markers": [],
+        "not_detected_markers": [],
+        "contradictions": [],
+        "size_warnings": [],
+        "size_checks": [
+          {
+            "range_id": "TAE_DIAMETER_30_35_DERIVED",
+            "range_type": "reference_reported_diameter",
+            "measurement_origin": "derived_from_diameter",
+            "source_ids": [
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ],
+            "status": "matched",
+            "matched": true,
+            "reason": null,
+            "evidence": [
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          }
+        ],
+        "size_not_evaluable": false,
+        "size_partial_matches_count": 0,
+        "characteristic_confirmed": true,
+        "references": [
+          "CDC_MORPH_001",
+          "WHO_SANPARA_001"
+        ]
+      },
+      "leading_hypothesis": null,
+      "morphological_hypothesis": {
+        "organism_id": "TAE_001",
+        "scientific_name": "Taenia spp.",
+        "variant_id": "TAE_001_EGG",
+        "variant_name": "embryonated_egg",
+        "score": 9.0,
+        "matched_evidence": [
+          "Маркер подтверждён: radially_striated_embryophore (+3.0)",
+          "Маркер подтверждён: hexacanth_oncosphere (+1.5)",
+          "Форма совпадает: rounded",
+          "Толщина оболочки совпадает: thick",
+          "Цвет совпадает: yellow_to_brown",
+          "Размеры полностью совпадают с эталонным диапазоном источника."
+        ],
+        "confirmed_characteristic_markers": [
+          "M_TAE_RADIAL_STRIATED_EMBRYOPHORE"
+        ],
+        "confirmed_supporting_markers": [
+          "M_HEXACANTH_ONCOSPHERE"
+        ],
+        "absent_markers": [],
+        "unobservable_markers": [],
+        "not_detected_markers": [],
+        "contradictions": [],
+        "size_warnings": [],
+        "size_checks": [
+          {
+            "range_id": "TAE_DIAMETER_30_35_DERIVED",
+            "range_type": "reference_reported_diameter",
+            "measurement_origin": "derived_from_diameter",
+            "source_ids": [
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ],
+            "status": "matched",
+            "matched": true,
+            "reason": null,
+            "evidence": [
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          }
+        ],
+        "size_not_evaluable": false,
+        "size_partial_matches_count": 0,
+        "characteristic_confirmed": true,
+        "references": [
+          "CDC_MORPH_001",
+          "WHO_SANPARA_001"
+        ]
+      },
+      "alternative_candidates": [
+        {
+          "organism_id": "ASC_001",
+          "scientific_name": "Ascaris lumbricoides",
+          "variant_id": "ASC_001_EGG_F",
+          "variant_name": "fertilized_egg",
+          "score": 1.0,
+          "shared_markers": [],
+          "confirmed_characteristic_markers": [],
+          "confirmed_supporting_markers": [],
+          "absent_markers": [],
+          "contradictions": [],
+          "size_warnings": [
+            "Измеренные размеры вышли за пределы проверяемых диапазонов."
+          ],
+          "reasons_not_confirmed": [
+            "Есть совпадения по базовым морфологическим полям.",
+            "Характерный маркер кандидата не подтверждён.",
+            "Ограничения по размерам: Измеренные размеры вышли за пределы проверяемых диапазонов."
+          ]
+        },
+        {
+          "organism_id": "HYM_NANA_001",
+          "scientific_name": "Hymenolepis nana",
+          "variant_id": "HYM_NANA_001_EGG",
+          "variant_name": "embryonated_egg",
+          "score": 0.0,
+          "shared_markers": [
+            "M_HEXACANTH_ONCOSPHERE"
+          ],
+          "confirmed_characteristic_markers": [],
+          "confirmed_supporting_markers": [
+            "M_HEXACANTH_ONCOSPHERE"
+          ],
+          "absent_markers": [],
+          "contradictions": [],
+          "size_warnings": [
+            "Измеренные размеры вышли за пределы проверяемых диапазонов."
+          ],
+          "reasons_not_confirmed": [
+            "Общий подтверждённый маркер: M_HEXACANTH_ONCOSPHERE.",
+            "Характерный маркер кандидата не подтверждён.",
+            "Ограничения по размерам: Измеренные размеры вышли за пределы проверяемых диапазонов."
+          ]
+        },
+        {
+          "organism_id": "ENT_001",
+          "scientific_name": "Enterobius vermicularis",
+          "variant_id": "ENT_001_EGG",
+          "variant_name": "typical_egg",
+          "score": -1.5,
+          "shared_markers": [],
+          "confirmed_characteristic_markers": [],
+          "confirmed_supporting_markers": [],
+          "absent_markers": [],
+          "contradictions": [],
+          "size_warnings": [
+            "Измеренные размеры вышли за пределы проверяемых диапазонов."
+          ],
+          "reasons_not_confirmed": [
+            "Есть размерная совместимость с эталонным диапазоном.",
+            "Характерный маркер кандидата не подтверждён.",
+            "Ограничения по размерам: Измеренные размеры вышли за пределы проверяемых диапазонов."
+          ]
+        }
+      ],
+      "variant_status": "resolved",
+      "conflicting_organisms": [],
+      "conflicting_evidence": [],
+      "limiting_factors": [],
+      "recommend_expert_review": true,
+      "candidates": [
+        {
+          "organism_id": "TAE_001",
+          "scientific_name": "Taenia spp.",
+          "variant_id": "TAE_001_EGG",
+          "variant_name": "embryonated_egg",
+          "score": 9.0,
+          "matched_evidence": [
+            "Маркер подтверждён: radially_striated_embryophore (+3.0)",
+            "Маркер подтверждён: hexacanth_oncosphere (+1.5)",
+            "Форма совпадает: rounded",
+            "Толщина оболочки совпадает: thick",
+            "Цвет совпадает: yellow_to_brown",
+            "Размеры полностью совпадают с эталонным диапазоном источника."
+          ],
+          "confirmed_characteristic_markers": [
+            "M_TAE_RADIAL_STRIATED_EMBRYOPHORE"
+          ],
+          "confirmed_supporting_markers": [
+            "M_HEXACANTH_ONCOSPHERE"
+          ],
+          "absent_markers": [],
+          "unobservable_markers": [],
+          "not_detected_markers": [],
+          "contradictions": [],
+          "size_warnings": [],
+          "size_checks": [
+            {
+              "range_id": "TAE_DIAMETER_30_35_DERIVED",
+              "range_type": "reference_reported_diameter",
+              "measurement_origin": "derived_from_diameter",
+              "source_ids": [
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
+              ],
+              "status": "matched",
+              "matched": true,
+              "reason": null,
+              "evidence": [
+                "CDC_MORPH_001",
+                "WHO_SANPARA_001"
+              ]
+            }
+          ],
+          "size_not_evaluable": false,
+          "size_partial_matches_count": 0,
+          "characteristic_confirmed": true,
+          "references": [
+            "CDC_MORPH_001",
+            "WHO_SANPARA_001"
+          ]
+        },
+        {
+          "organism_id": "ASC_001",
+          "scientific_name": "Ascaris lumbricoides",
+          "variant_id": "ASC_001_EGG_F",
+          "variant_name": "fertilized_egg",
+          "score": 1.0,
+          "matched_evidence": [
+            "Форма совпадает: rounded",
+            "Толщина оболочки совпадает: thick",
+            "Цвет совпадает: yellow_to_brown"
+          ],
+          "confirmed_characteristic_markers": [],
+          "confirmed_supporting_markers": [],
+          "absent_markers": [],
+          "unobservable_markers": [],
+          "not_detected_markers": [
+            "mammillated_outer_layer"
+          ],
+          "contradictions": [],
+          "size_warnings": [
+            "Измеренные размеры вышли за пределы проверяемых диапазонов."
+          ],
+          "size_checks": [
+            {
+              "range_id": "ASC_F_WHO_2019",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
+              "source_ids": [
+                "WHO_BENCH_001"
+              ],
+              "status": "outside_range",
+              "matched": false,
+              "reason": "Измерение выходит за пределы проверяемого диапазона.",
+              "evidence": [
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "range_id": "ASC_F_CDC_MORPH",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
+              "source_ids": [
+                "CDC_MORPH_001"
+              ],
+              "status": "outside_range",
+              "matched": false,
+              "reason": "Измерение выходит за пределы проверяемого диапазона.",
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "size_not_evaluable": false,
+          "size_partial_matches_count": 0,
+          "characteristic_confirmed": false,
+          "references": [
+            "CDC_ASC_001",
+            "CDC_MORPH_001",
+            "WHO_BENCH_001"
+          ]
+        },
+        {
+          "organism_id": "HYM_NANA_001",
+          "scientific_name": "Hymenolepis nana",
+          "variant_id": "HYM_NANA_001_EGG",
+          "variant_name": "embryonated_egg",
+          "score": 0.0,
+          "matched_evidence": [
+            "Маркер подтверждён: hexacanth_oncosphere (+1.5)"
+          ],
+          "confirmed_characteristic_markers": [],
+          "confirmed_supporting_markers": [
+            "M_HEXACANTH_ONCOSPHERE"
+          ],
+          "absent_markers": [],
+          "unobservable_markers": [],
+          "not_detected_markers": [
+            "polar_filaments",
+            "double_membrane"
+          ],
+          "contradictions": [],
+          "size_warnings": [
+            "Измеренные размеры вышли за пределы проверяемых диапазонов."
+          ],
+          "size_checks": [
+            {
+              "range_id": "HYM_NANA_CDC_MORPH_001",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
+              "source_ids": [
+                "CDC_MORPH_001"
+              ],
+              "status": "outside_range",
+              "matched": false,
+              "reason": "Измерение выходит за пределы проверяемого диапазона.",
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            },
+            {
+              "range_id": "HYM_NANA_CDC_DPDX_SIZE",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "overall_size_unspecified_axes",
+              "source_ids": [
+                "CDC_HYM_001"
+              ],
+              "status": "not_evaluable",
+              "matched": false,
+              "reason": "overall_size без указания осей не сопоставляется с длиной/шириной.",
+              "evidence": [
+                "CDC_HYM_001"
+              ]
+            },
+            {
+              "range_id": "HYM_NANA_WHO_2004_SIZE",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "overall_size_unspecified_axes",
+              "source_ids": [
+                "WHO_SANPARA_001"
+              ],
+              "status": "not_evaluable",
+              "matched": false,
+              "reason": "overall_size без указания осей не сопоставляется с длиной/шириной.",
+              "evidence": [
+                "WHO_SANPARA_001"
+              ]
+            }
+          ],
+          "size_not_evaluable": false,
+          "size_partial_matches_count": 0,
+          "characteristic_confirmed": false,
+          "references": [
+            "CDC_HYM_001",
+            "CDC_MORPH_001",
+            "WHO_SANPARA_001",
+            "HN_FINE_001"
+          ]
+        },
+        {
+          "organism_id": "FAS_001",
+          "scientific_name": "Fasciola spp.",
+          "variant_id": "FAS_001_EGG",
+          "variant_name": "unembryonated_egg",
+          "score": -1.0,
+          "matched_evidence": [
+            "Цвет совпадает: yellow_to_brown"
+          ],
+          "confirmed_characteristic_markers": [],
+          "confirmed_supporting_markers": [],
+          "absent_markers": [],
+          "unobservable_markers": [],
+          "not_detected_markers": [
+            "operculum",
+            "abopercular_roughening"
+          ],
+          "contradictions": [],
+          "size_warnings": [
+            "Измеренные размеры вышли за пределы проверяемых диапазонов."
+          ],
+          "size_checks": [
+            {
+              "range_id": "FAS_CDC_001",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
+              "source_ids": [
+                "CDC_FAS_001"
+              ],
+              "status": "outside_range",
+              "matched": false,
+              "reason": "Измерение выходит за пределы проверяемого диапазона.",
+              "evidence": [
+                "CDC_FAS_001"
+              ]
+            },
+            {
+              "range_id": "FAS_CDC_MORPH_001",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
+              "source_ids": [
+                "CDC_MORPH_001"
+              ],
+              "status": "outside_range",
+              "matched": false,
+              "reason": "Измерение выходит за пределы проверяемого диапазона.",
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "size_not_evaluable": false,
+          "size_partial_matches_count": 0,
+          "characteristic_confirmed": false,
+          "references": [
+            "CDC_FAS_001",
+            "CDC_FAS_BUSKI_001",
+            "CDC_MORPH_001",
+            "CDC_FAS_CLIN_001"
+          ]
+        },
+        {
+          "organism_id": "ASC_001",
+          "scientific_name": "Ascaris lumbricoides",
+          "variant_id": "ASC_001_EGG_U",
+          "variant_name": "unfertilized_egg",
+          "score": -1.5,
+          "matched_evidence": [],
+          "confirmed_characteristic_markers": [],
+          "confirmed_supporting_markers": [],
+          "absent_markers": [],
+          "unobservable_markers": [],
+          "not_detected_markers": [
+            "refractile_granules"
+          ],
+          "contradictions": [],
+          "size_warnings": [
+            "Измеренные размеры вышли за пределы проверяемых диапазонов."
+          ],
+          "size_checks": [
+            {
+              "range_id": "ASC_U_WHO_2019",
+              "range_type": "reference_reported_range",
+              "measurement_origin": "length_width",
+              "source_ids": [
+                "WHO_BENCH_001"
+              ],
+              "status": "outside_range",
+              "matched": false,
+              "reason": "Измерение выходит за пределы проверяемого диапазона.",
+              "evidence": [
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "range_id": "ASC_U_CDC_ASC",
+              "range_type": "reference_reported_upper_length",
+              "measurement_origin": "length_upper_bound_only",
+              "source_ids": [
+                "CDC_ASC_001"
+              ],
+              "status": "partial_match",
+              "matched": false,
+              "reason": "Частичное размерное ограничение (неполные оси или односторонняя граница).",
+              "evidence": [
+                "CDC_ASC_001"
+              ]
+            }
+          ],
+          "size_not_evaluable": false,
+          "size_partial_matches_count": 1,
+          "characteristic_confirmed": false,
+          "references": [
+            "CDC_ASC_001",
+            "CDC_MORPH_001",
+            "WHO_BENCH_001"
+          ]
+        },
+        {
+          "organism_id": "ENT_001",
+          "scientific_name": "Enterobius vermicularis",
+          "variant_id": "ENT_001_EGG",
+          "variant_name": "typical_egg",
+          "score": -1.5,
+          "matched_evidence": [],
+          "confirmed_characteristic_markers": [],
+          "confirmed_supporting_markers": [],
+          "absent_markers": [],
+          "unobservable_markers": [],
+          "not_detected_markers": [
+            "unilateral_flattening"
+          ],
+          "contradictions": [],
+          "size_warnings": [
+            "Измеренные размеры вышли за пределы проверяемых диапазонов."
+          ],
+          "size_checks": [
+            {
+              "range_id": "ENT_TYPICAL_CDC_ENT",
+              "range_type": "typical_range",
+              "measurement_origin": "length_width",
+              "source_ids": [
+                "CDC_ENT_001"
+              ],
+              "status": "outside_range",
+              "matched": false,
+              "reason": "Измерение выходит за пределы проверяемого диапазона.",
+              "evidence": [
+                "CDC_ENT_001"
+              ]
+            },
+            {
+              "range_id": "ENT_WIDTH_CDC_MORPH",
+              "range_type": "reference_reported_width_range",
+              "measurement_origin": "width_only",
+              "source_ids": [
+                "CDC_MORPH_001"
+              ],
+              "status": "partial_match",
+              "matched": false,
+              "reason": "Частичное размерное ограничение (неполные оси или односторонняя граница).",
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "size_not_evaluable": false,
+          "size_partial_matches_count": 1,
+          "characteristic_confirmed": false,
+          "references": [
+            "CDC_ENT_001",
+            "CDC_MORPH_001"
+          ]
+        },
+        {
+          "organism_id": "TRI_001",
+          "scientific_name": "Trichuris trichiura",
+          "variant_id": "TRI_001_EGG",
+          "variant_name": "unembryonated_egg",
+          "score": -3.0,
+          "matched_evidence": [
+            "Толщина оболочки совпадает: thick",
+            "Цвет совпадает: yellow_to_brown"
+          ],
+          "confirmed_characteristic_markers": [],
+          "confirmed_supporting_markers": [],
+          "absent_markers": [
+            "M_BIPOLAR_PLUGS"
+          ],
+          "unobservable_markers": [],
+          "not_detected_markers": [
+            "thick_smooth_shell"
+          ],
+          "contradictions": [
+            "Отсутствует характерный признак: bipolar_plugs"
+          ],
+          "size_warnings": [
+            "Измеренные размеры вышли за пределы проверяемых диапазонов."
+          ],
+          "size_checks": [
+            {
+              "range_id": "TRI_TYPICAL_CDC_WHO",
+              "range_type": "typical_range",
+              "measurement_origin": "length_width",
+              "source_ids": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ],
+              "status": "outside_range",
+              "matched": false,
+              "reason": "Измерение выходит за пределы проверяемого диапазона.",
+              "evidence": [
+                "CDC_TRI_001",
+                "WHO_BENCH_001"
+              ]
+            },
+            {
+              "range_id": "TRI_EXTENDED_CDC_MORPH",
+              "range_type": "extended_reported_range",
+              "measurement_origin": "length_width",
+              "source_ids": [
+                "CDC_MORPH_001"
+              ],
+              "status": "outside_range",
+              "matched": false,
+              "reason": "Измерение выходит за пределы проверяемого диапазона.",
+              "evidence": [
+                "CDC_MORPH_001"
+              ]
+            }
+          ],
+          "size_not_evaluable": false,
+          "size_partial_matches_count": 0,
+          "characteristic_confirmed": false,
+          "references": [
+            "CDC_TRI_001",
+            "CDC_MORPH_001",
+            "WHO_BENCH_001",
+            "CDC_CAP_001"
+          ]
+        }
+      ],
+      "modifications_detected": [],
+      "comparator_hints": [],
+      "llm_payload": {
+        "status": "candidate_identified",
+        "identification_status": "identified",
+        "identification_level": "species_candidate",
+        "variant_status": "resolved",
+        "alternative_candidates": [
+          {
+            "organism_id": "ASC_001",
+            "scientific_name": "Ascaris lumbricoides",
+            "variant_id": "ASC_001_EGG_F",
+            "variant_name": "fertilized_egg",
+            "score": 1.0,
+            "shared_markers": [],
+            "confirmed_characteristic_markers": [],
+            "confirmed_supporting_markers": [],
+            "absent_markers": [],
+            "contradictions": [],
+            "size_warnings": [
+              "Измеренные размеры вышли за пределы проверяемых диапазонов."
+            ],
+            "reasons_not_confirmed": [
+              "Есть совпадения по базовым морфологическим полям.",
+              "Характерный маркер кандидата не подтверждён.",
+              "Ограничения по размерам: Измеренные размеры вышли за пределы проверяемых диапазонов."
+            ]
+          },
+          {
+            "organism_id": "HYM_NANA_001",
+            "scientific_name": "Hymenolepis nana",
+            "variant_id": "HYM_NANA_001_EGG",
+            "variant_name": "embryonated_egg",
+            "score": 0.0,
+            "shared_markers": [
+              "M_HEXACANTH_ONCOSPHERE"
+            ],
+            "confirmed_characteristic_markers": [],
+            "confirmed_supporting_markers": [
+              "M_HEXACANTH_ONCOSPHERE"
+            ],
+            "absent_markers": [],
+            "contradictions": [],
+            "size_warnings": [
+              "Измеренные размеры вышли за пределы проверяемых диапазонов."
+            ],
+            "reasons_not_confirmed": [
+              "Общий подтверждённый маркер: M_HEXACANTH_ONCOSPHERE.",
+              "Характерный маркер кандидата не подтверждён.",
+              "Ограничения по размерам: Измеренные размеры вышли за пределы проверяемых диапазонов."
+            ]
+          },
+          {
+            "organism_id": "ENT_001",
+            "scientific_name": "Enterobius vermicularis",
+            "variant_id": "ENT_001_EGG",
+            "variant_name": "typical_egg",
+            "score": -1.5,
+            "shared_markers": [],
+            "confirmed_characteristic_markers": [],
+            "confirmed_supporting_markers": [],
+            "absent_markers": [],
+            "contradictions": [],
+            "size_warnings": [
+              "Измеренные размеры вышли за пределы проверяемых диапазонов."
+            ],
+            "reasons_not_confirmed": [
+              "Есть размерная совместимость с эталонным диапазоном.",
+              "Характерный маркер кандидата не подтверждён.",
+              "Ограничения по размерам: Измеренные размеры вышли за пределы проверяемых диапазонов."
+            ]
+          }
+        ],
+        "modifications_detected": [],
+        "comparator_hints": [],
+        "conflicting_organisms": [],
+        "conflicting_evidence": [],
+        "limiting_factors": [],
+        "grounding_rules": {
+          "allow_new_markers": false,
+          "allow_status_override": false,
+          "allow_confidence_upgrade": false
+        },
+        "organism_id": "TAE_001",
+        "variant_id": "TAE_001_EGG",
+        "confirmed_characteristic_markers": [
+          "M_TAE_RADIAL_STRIATED_EMBRYOPHORE"
+        ],
+        "confirmed_supporting_markers": [
+          "M_HEXACANTH_ONCOSPHERE"
+        ],
+        "absent_markers": [],
+        "unobservable_markers": [],
+        "not_detected_markers": [],
+        "contradictions": [],
+        "size_evidence": [
+          {
+            "range_id": "TAE_DIAMETER_30_35_DERIVED",
+            "range_type": "reference_reported_diameter",
+            "measurement_origin": "derived_from_diameter",
+            "status": "matched",
+            "matched": true,
+            "evidence": [
+              "CDC_MORPH_001",
+              "WHO_SANPARA_001"
+            ]
+          }
+        ],
+        "score": 9.0
+      }
+    }
+  }
+]
