@@ -351,29 +351,54 @@ def _collect_comparator_hints(
   return hints
 
 
+def _split_supporting_markers(
+    org_id: str,
+    supporting_markers: List[str],
+    shared_marker_orgs: Dict[str, List[str]],
+) -> tuple[List[str], List[str]]:
+  """Разделяет supporting-маркеры на специфичные для организма и общие."""
+  specific_supporting: List[str] = []
+  shared_supporting: List[str] = []
+
+  for m_id in supporting_markers:
+    orgs_with_marker = shared_marker_orgs.get(m_id) or []
+    other_orgs = [o for o in orgs_with_marker if o != org_id]
+    if other_orgs:
+      shared_supporting.append(m_id)
+    else:
+      specific_supporting.append(m_id)
+
+  return specific_supporting, shared_supporting
+
+
 def _classify_alternative_level(
     *,
+    groups_matched: int,
     has_char: bool,
-    supporting_markers: List[str],
-    shared_present: List[str],
+    specific_supporting_markers: List[str],
+    shared_supporting_markers: List[str],
     has_morph_match: bool,
     has_size_match: bool,
-) -> Optional[str]:
-  """Классифицирует альтернативного кандидата по уровню морфологической поддержки."""
+) -> str:
+  """Классифицирует альтернативу (при groups_matched >= 2) по характеру совпадений."""
   if has_char:
     return "strong_alternative"
 
-  if len(supporting_markers) >= 2:
+  if len(specific_supporting_markers) >= 2:
     return "supported_alternative"
 
-  non_specific_hits = int(has_morph_match) + int(has_size_match)
-  if supporting_markers or non_specific_hits >= 2:
+  if specific_supporting_markers or (
+      groups_matched == 3 and bool(shared_supporting_markers)
+  ):
     return "preliminary_alternative"
 
-  if shared_present or non_specific_hits >= 1:
+  if shared_supporting_markers and not specific_supporting_markers:
     return "weak_match"
 
-  return None
+  if has_size_match and has_morph_match:
+    return "preliminary_alternative"
+
+  return "weak_match"
 
 
 def _select_alternative_candidates(
@@ -383,16 +408,14 @@ def _select_alternative_candidates(
     shared_marker_orgs: Dict[str, List[str]],
     conflicting_organisms: List[str],
 ) -> List[Dict[str, Any]]:
-  """Отбирает и классифицирует альтернативных кандидатов без дублирования конфликтов."""
+  """Отбирает альтернативных кандидатов по правилу >= 2 из 3 групп совпадений."""
   alternatives: List[Dict[str, Any]] = []
   conflict_set: Set[str] = set(conflicting_organisms)
 
   for cand in organism_candidates:
     org_id = cand["organism_id"]
-    # Конфликтующие организмы обрабатываются Conflict Gate / conflicting_evidence.
     if org_id in conflict_set:
       continue
-    # Ведущая гипотеза не повторяется в alternative_candidates.
     if anchor_org_id and org_id == anchor_org_id:
       continue
 
@@ -407,46 +430,74 @@ def _select_alternative_candidates(
     size_warnings = list(cand.get("size_warnings") or [])
     absent_markers = list(cand.get("absent_markers") or [])
 
-    has_char = bool(char_markers)
+    has_size_match = any(
+        c.get("status") in ("matched", "partial_match")
+        for c in (cand.get("size_checks") or [])
+    )
     has_morph_match = any(
         ev.startswith((
             "Форма совпадает:",
             "Толщина оболочки совпадает:",
             "Цвет совпадает:",
         ))
-        for ev in cand.get("matched_evidence", [])
+        for ev in (cand.get("matched_evidence") or [])
     )
-    has_size_match = any(
-        c.get("status") in ("matched", "partial_match")
-        for c in cand.get("size_checks", [])
+    has_marker_match = bool(char_markers or supp_markers or shared_present)
+
+    groups_matched = (
+        int(has_size_match) + int(has_morph_match) + int(has_marker_match)
     )
+    if groups_matched < 2:
+      continue
+
+    specific_supporting, shared_supporting = _split_supporting_markers(
+        org_id=org_id,
+        supporting_markers=supp_markers,
+        shared_marker_orgs=shared_marker_orgs,
+    )
+    has_char = bool(char_markers)
 
     alt_level = _classify_alternative_level(
+        groups_matched=groups_matched,
         has_char=has_char,
-        supporting_markers=supp_markers,
-        shared_present=shared_present,
+        specific_supporting_markers=specific_supporting,
+        shared_supporting_markers=shared_supporting,
         has_morph_match=has_morph_match,
         has_size_match=has_size_match,
     )
-    if alt_level is None:
-      continue
+
+    matched_groups: List[str] = []
+    if has_size_match:
+      matched_groups.append("size")
+    if has_morph_match:
+      matched_groups.append("morphology")
+    if has_marker_match:
+      matched_groups.append("markers")
 
     supporting_evidence: List[str] = []
     if char_markers:
       supporting_evidence.append(
           "Подтверждены характерные маркеры: " + ", ".join(char_markers) + "."
       )
-    if supp_markers:
+    if specific_supporting:
       supporting_evidence.append(
-          "Подтверждены поддерживающие маркеры: " + ", ".join(supp_markers) + "."
+          "Подтверждены специфичные поддерживающие маркеры: "
+          + ", ".join(specific_supporting)
+          + "."
       )
-    if shared_present:
+    if shared_supporting:
       supporting_evidence.append(
-          "Общие маркеры с другими организмами: "
+          "Подтверждены общие поддерживающие маркеры: "
+          + ", ".join(shared_supporting)
+          + "."
+      )
+    elif shared_present:
+      supporting_evidence.append(
+          "Общие подтверждённые маркеры: "
           + ", ".join(shared_present)
           + "."
       )
-    for ev in cand.get("matched_evidence", []):
+    for ev in cand.get("matched_evidence") or []:
       if ev.startswith((
           "Форма совпадает:",
           "Толщина оболочки совпадает:",
@@ -458,22 +509,17 @@ def _select_alternative_candidates(
 
     limiting_evidence: List[str] = []
     if not has_char:
-      if cand.get("unobservable_markers"):
-        limiting_evidence.append(
-            "Характерный маркер не подтверждён (часть признаков не наблюдаема: "
-            + ", ".join(cand["unobservable_markers"])
-            + ")."
-        )
-      elif cand.get("not_detected_markers"):
-        limiting_evidence.append(
-            "Характерный маркер не подтверждён (часть признаков не выявлена/не оценивалась)."
-        )
-      else:
-        limiting_evidence.append("Характерный маркер кандидата не подтверждён.")
+      limiting_evidence.append("Характерный маркер кандидата не подтверждён.")
     if absent_markers:
       limiting_evidence.append(
           "Зафиксировано отсутствие маркеров (absent): "
           + ", ".join(absent_markers)
+          + "."
+      )
+    if contradictions:
+      limiting_evidence.append(
+          "Выявлены диагностические противоречия: "
+          + "; ".join(contradictions)
           + "."
       )
     limiting_evidence.extend(size_warnings)
@@ -493,10 +539,6 @@ def _select_alternative_candidates(
       reasons_not_confirmed.append(
           "Ограничения по размерам: " + "; ".join(size_warnings)
       )
-    if alt_level in ("preliminary_alternative", "weak_match") and not reasons_not_confirmed:
-      reasons_not_confirmed.append(
-          "Недостаточно морфологических свидетельств для подтверждения."
-      )
     if anchor_org_id and not reasons_not_confirmed:
       reasons_not_confirmed.append(
           "Не выбран в качестве ведущей гипотезы по совокупности критериев."
@@ -509,7 +551,10 @@ def _select_alternative_candidates(
         "variant_name": cand["variant_name"],
         "score": cand["score"],
         "alternative_level": alt_level,
+        "matched_groups": matched_groups,
         "shared_markers": shared_present,
+        "specific_supporting_markers": specific_supporting,
+        "shared_supporting_markers": shared_supporting,
         "confirmed_characteristic_markers": char_markers,
         "confirmed_supporting_markers": supp_markers,
         "absent_markers": absent_markers,
