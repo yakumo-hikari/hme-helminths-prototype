@@ -12,9 +12,12 @@
       "FAS_001"
     ],
     "organism_identification_levels": {
-      "ASC_001": "genus_only",
-      "TAE_001": "genus_only",
-      "FAS_001": "genus_only"
+  "ASC_001": "genus_only",
+  "HYM_NANA_001": "species_candidate",
+  "TRI_001": "species_candidate",
+  "ENT_001": "species_candidate",
+  "TAE_001": "genus_only",
+  "FAS_001": "genus_only"
     },
     "rule_summary": "Only target diagnostic helminth species belong in organisms[]. Morphological variants remain forms of their parent species; shell coat alterations are modifications, not separate taxa or variants; differential comparators and artifacts reside outside organisms[]."
   },
@@ -401,7 +404,7 @@
       "scientific_name": "Hymenolepis nana",
       "common_name": "Dwarf tapeworm",
       "taxonomic_group": "Cestoda",
-      "diagnostic_stage": "egg",
+      "diagnostic_stage": "species_candidate",
       "requires_internal_structures_for_qc": true,
       "specimen": {
         "preferred": "stool",
@@ -660,7 +663,7 @@
       "scientific_name": "Trichuris trichiura",
       "common_name": "Human whipworm",
       "taxonomic_group": "Nematoda",
-      "diagnostic_stage": "egg",
+      "diagnostic_stage": "species_candidate",
       "requires_internal_structures_for_qc": false,
       "specimen": {
         "preferred": "stool",
@@ -844,7 +847,7 @@
       "scientific_name": "Enterobius vermicularis",
       "common_name": "Human pinworm",
       "taxonomic_group": "Nematoda",
-      "diagnostic_stage": "egg",
+      "diagnostic_stage": "species_candidate",
       "requires_internal_structures_for_qc": false,
       "specimen": {
         "preferred": "perianal_tape_preparation",
