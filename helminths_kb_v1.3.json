@@ -1168,8 +1168,7 @@
       ],
       "shell_coat_modifications": [],
       "differential_comparator_refs": [
-        "COMP_ECHINOCOCCUS_SPP",
-        "COMP_HYMENOLEPIS_DIMINUTA"
+        "COMP_ECHINOCOCCUS_SPP"
       ],
       "limitations": {
         "diagnostic_method": [
