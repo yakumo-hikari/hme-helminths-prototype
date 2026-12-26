@@ -11,6 +11,11 @@
       "TAE_001",
       "FAS_001"
     ],
+    "organism_identification_levels": {
+      "ASC_001": "genus_only",
+      "TAE_001": "genus_only",
+      "FAS_001": "genus_only"
+    },
     "rule_summary": "Only target diagnostic helminth species belong in organisms[]. Morphological variants remain forms of their parent species; shell coat alterations are modifications, not separate taxa or variants; differential comparators and artifacts reside outside organisms[]."
   },
   "marker_significance_levels": {
@@ -72,6 +77,7 @@
       "common_name": "Human roundworm",
       "taxonomic_group": "Nematoda",
       "diagnostic_stage": "egg",
+      "max_identification_level": "genus_only",
       "requires_internal_structures_for_qc": false,
       "specimen": {
         "preferred": "stool",
@@ -264,7 +270,7 @@
               "measurement_origin": "length_upper_bound_only",
               "length": {
                 "min": null,
-                "max": 95
+                "max": 90
               },
               "width": null,
               "overall_size": null,
@@ -617,7 +623,6 @@
       "shell_coat_modifications": [],
       "differential_comparator_refs": [
         "COMP_HYMENOLEPIS_DIMINUTA",
-        "COMP_TAENIA_SPP",
         "COMP_DIPYLIDIUM_CANINUM"
       ],
       "limitations": {
@@ -1010,6 +1015,7 @@
       "common_name": "Tapeworm (Taenia genus)",
       "taxonomic_group": "Cestoda",
       "diagnostic_stage": "egg",
+      "max_identification_level": "genus_only",
       "requires_internal_structures_for_qc": true,
       "specimen": {
         "preferred": "stool",
@@ -1162,7 +1168,7 @@
       ],
       "shell_coat_modifications": [],
       "differential_comparator_refs": [
-        "COMP_TAENIA_SPP",
+        "COMP_ECHINOCOCCUS_SPP",
         "COMP_HYMENOLEPIS_DIMINUTA"
       ],
       "limitations": {
@@ -1181,7 +1187,9 @@
       },
       "references": [
         "CDC_MORPH_001",
-        "WHO_SANPARA_001"
+        "WHO_SANPARA_001",
+        "CDC_TAE_001",
+        "WOAH_CYSTICERCOSIS_001"
       ]
     },
     {
@@ -1190,6 +1198,7 @@
       "common_name": "Liver flukes",
       "taxonomic_group": "Trematoda",
       "diagnostic_stage": "egg",
+      "max_identification_level": "genus_only",
       "requires_internal_structures_for_qc": false,
       "specimen": {
         "preferred": "stool",
@@ -1438,21 +1447,20 @@
         ]
       },
       {
-        "comparator_id": "COMP_TAENIA_SPP",
-        "scientific_name": "Taenia spp.",
-        "comparator_type": "differential_morphological_comparator",
-        "compared_against_organism_id": "HYM_NANA_001",
+        "comparator_id": "COMP_ECHINOCOCCUS_SPP",
+        "scientific_name": "Echinococcus spp.",
+        "comparator_type": "external_differential_taxon",
+        "compared_against_organism_id": "TAE_001",
+        "size_ranges_um": [],
         "distinguishing_features": [
-          "Spherical egg.",
-          "Thick radially striated embryophore.",
-          "Six-hooked oncosphere.",
-          "Polar filaments are not described as a characteristic feature.",
-          "Eggs of Taenia solium and Taenia saginata are morphologically indistinguishable."
+          "Morphologically indistinguishable from Taenia spp. eggs by routine light microscopy.",
+          "Radially striated embryophore and hexacanth oncosphere are characteristic of Taeniidae rather than exclusive to Taenia."
         ],
-        "interpretation": "Radially striated embryophore and absence of characteristic Hymenolepis polar filaments support Taenia spp. identification.",
+        "interpretation": "Eggs of Echinococcus spp. cannot be reliably separated from Taenia spp. by radial striation alone; prevents species-level Taenia confirmation from morphology.",
         "evidence": [
+          "CDC_TAE_001",
           "CDC_MORPH_001",
-          "WHO_SANPARA_001"
+          "WOAH_CYSTICERCOSIS_001"
         ]
       },
       {
@@ -1566,7 +1574,7 @@
           "WHO_BENCH_001"
         ]
       },
-{
+      {
         "comparator_id": "COMP_FASCIOLOPSIS_BUSKI",
         "scientific_name": "Fasciolopsis buski",
         "comparator_type": "closely_related_trematode",
@@ -1668,6 +1676,16 @@
       "organization": "Centers for Disease Control and Prevention",
       "title": "Clinical Overview of Fasciola",
       "url": "https://www.cdc.gov/liver-flukes/hcp/clinical-overview-fasciola/"
+    },
+    "CDC_TAE_001": {
+      "organization": "Centers for Disease Control and Prevention",
+      "title": "DPDx - Taeniasis",
+      "url": "https://www.cdc.gov/dpdx/taeniasis/index.html"
+    },
+    "WOAH_CYSTICERCOSIS_001": {
+      "organization": "World Organisation for Animal Health",
+      "title": "Cysticercosis (Terrestrial Manual, Chapter 3.10.02)",
+      "url": "https://www.woah.org/fileadmin/Home/eng/Health_standards/tahm/3.10.02_CYSTICERCOSIS.pdf"
     },
     "WHO_BENCH_001": {
       "organization": "World Health Organization",
