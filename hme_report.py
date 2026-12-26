@@ -188,6 +188,133 @@ def _build_size_mismatches(
   return mismatches
 
 
+def _collect_size_evidence(
+    report: Dict[str, Any],
+    anchor: Optional[Dict[str, Any]],
+    conflicting_evidence: List[Dict[str, Any]],
+) -> List[Dict[str, Any]]:
+  """Извлекает размерные свидетельства без подмены отсутствия данных фактом проверки."""
+  raw_checks: List[Dict[str, Any]] = []
+
+  report_checks = report.get("size_checks")
+  if isinstance(report_checks, list) and report_checks:
+    raw_checks.extend(chk for chk in report_checks if isinstance(chk, dict))
+
+  if anchor and isinstance(anchor.get("size_checks"), list):
+    raw_checks.extend(
+        chk for chk in anchor["size_checks"] if isinstance(chk, dict)
+    )
+
+  if not anchor and conflicting_evidence:
+    for ev in conflicting_evidence:
+      if not isinstance(ev, dict):
+        continue
+      org_id = ev.get("organism_id")
+      for chk in ev.get("size_checks") or []:
+        if not isinstance(chk, dict):
+          continue
+        enriched = dict(chk)
+        if org_id and "organism_id" not in enriched:
+          enriched["organism_id"] = org_id
+        raw_checks.append(enriched)
+
+  size_evidence: List[Dict[str, Any]] = []
+  seen_keys = set()
+  for chk in raw_checks:
+    entry = {
+        "organism_id": chk.get("organism_id"),
+        "range_id": chk.get("range_id"),
+        "range_type": chk.get("range_type"),
+        "measurement_origin": chk.get("measurement_origin", "unspecified"),
+        "source_ids": chk.get("source_ids", []),
+        "status": chk.get("status"),
+        "matched": chk.get("matched"),
+        "reason": chk.get("reason"),
+    }
+    key = (
+        entry["organism_id"],
+        entry["range_id"],
+        entry["range_type"],
+        entry["status"],
+        tuple(entry["source_ids"] or []),
+    )
+    if key in seen_keys:
+      continue
+    seen_keys.add(key)
+    size_evidence.append(entry)
+  return size_evidence
+
+
+def _build_diagnostic_contradictions(
+    anchor: Optional[Dict[str, Any]],
+    conflicting_evidence: List[Dict[str, Any]],
+) -> List[str]:
+  """Объединяет противоречия ведущей гипотезы и конфликты между организмами."""
+  contradictions: List[str] = []
+  seen = set()
+
+  def _add(msg: Optional[str]) -> None:
+    if not msg or msg in seen:
+      return
+    seen.add(msg)
+    contradictions.append(msg)
+
+  if anchor:
+    for msg in anchor.get("contradictions") or []:
+      _add(msg)
+
+  if conflicting_evidence:
+    names = [
+        f"{ev.get('scientific_name') or ev.get('organism_id')} ({ev.get('organism_id')})"
+        if ev.get("organism_id")
+        else str(ev.get("scientific_name") or "организм")
+        for ev in conflicting_evidence
+        if isinstance(ev, dict)
+    ]
+    if names:
+      _add(
+          "Конфликт характерных признаков между организмами: "
+          + ", ".join(names)
+          + "."
+      )
+    for ev in conflicting_evidence:
+      if not isinstance(ev, dict):
+        continue
+      org_label = ev.get("scientific_name") or ev.get("organism_id") or "кандидат"
+      for msg in ev.get("contradictions") or []:
+        _add(f"{org_label}: {msg}")
+
+  return contradictions
+
+
+def _build_size_rationale_lines(size_evidence: List[Dict[str, Any]]) -> List[str]:
+  """Формирует размерное обоснование по отдельным диапазонам без ложных обобщений."""
+  if not size_evidence:
+    return []
+
+  statuses = {s.get("status") for s in size_evidence if s.get("status")}
+  formatted_items: List[str] = []
+  for s in size_evidence:
+    src = ", ".join(s.get("source_ids") or []) or "источник не указан"
+    prefix = f"{s['organism_id']}: " if s.get("organism_id") else ""
+    formatted_items.append(
+        f"{prefix}{s.get('range_id')} [{src}] -> {s.get('status')}"
+    )
+
+  if statuses == {"matched"}:
+    return [
+        "Размеры совпадают во всех проверенных диапазонах: "
+        + "; ".join(formatted_items)
+        + "."
+    ]
+
+  return [
+      "Результаты размерных проверок по диапазонам различаются или неполны (без общего вывода о полном совпадении): "
+      + "; ".join(formatted_items)
+      + "."
+  ]
+
+
 def build_structured_report(
     report: Dict[str, Any],
     observation: Optional[Dict[str, Any]] = None,
@@ -200,10 +327,15 @@ def build_structured_report(
       else ("none" if report.get("identification_level") == "none" else "uncertain")
   )
   primary = report.get("primary_hypothesis")
+  confirmed_candidate = primary if id_status == "identified" else None
+
   leading = report.get("leading_hypothesis") or report.get(
       "morphological_hypothesis"
   )
-  anchor = primary or leading
+  if leading is None and primary is not None and id_status != "identified":
+    leading = primary
+
+  anchor = confirmed_candidate or leading
 
   org_id = anchor.get("organism_id") if anchor else None
   org_spec = _find_organism_spec(kb, org_id)
@@ -238,18 +370,8 @@ def build_structured_report(
       or []
   )
 
-  size_evidence: List[Dict[str, Any]] = []
-  if anchor:
-    for chk in anchor.get("size_checks", []):
-      size_evidence.append({
-          "range_id": chk.get("range_id"),
-          "range_type": chk.get("range_type"),
-          "measurement_origin": chk.get("measurement_origin", "unspecified"),
-          "source_ids": chk.get("source_ids", []),
-          "status": chk.get("status"),
-          "matched": chk.get("matched"),
-          "reason": chk.get("reason"),
-      })
+  conflicting_evidence = report.get("conflicting_evidence", []) or []
+  size_evidence = _collect_size_evidence(report, anchor, conflicting_evidence)
 
   morphological_mismatches = _compute_morphological_mismatches(
       observation, variant_spec, candidate_name
@@ -272,25 +394,33 @@ def build_structured_report(
       rationale.append(
           "Характерный маркер не подтверждён; оценка носит гипотетический характер."
       )
-    rationale.extend(anchor.get("matched_evidence", []))
+    filtered_evidence = [
+        ev
+        for ev in (anchor.get("matched_evidence") or [])
+        if "совпадают с эталонным диапазоном" not in ev
+    ]
+    rationale.extend(filtered_evidence)
+    rationale.extend(_build_size_rationale_lines(size_evidence))
+
+  diagnostic_contradictions = _build_diagnostic_contradictions(
+      anchor, conflicting_evidence
+  )
 
   return {
       "identification_status": id_status,
-      "confirmed_candidate": primary,
+      "confirmed_candidate": confirmed_candidate,
       "leading_hypothesis": leading,
       "rationale": rationale,
       "alternatives": report.get("alternative_candidates", []),
       "comparator_hints": comparator_hints,
       "taxonomic_limitations": taxonomic_limitations,
-      "conflicting_evidence": report.get("conflicting_evidence", []),
+      "conflicting_evidence": conflicting_evidence,
       "marker_states": marker_states,
       "marker_labels": marker_labels,
       "size_evidence": size_evidence,
       "morphological_mismatches": morphological_mismatches,
       "size_mismatches": size_mismatches,
-      "diagnostic_contradictions": (
-          anchor.get("contradictions", []) if anchor else []
-      ),
+      "diagnostic_contradictions": diagnostic_contradictions,
       "limiting_factors": report.get("limiting_factors", []),
       "recommend_expert_review": bool(
           report.get("recommend_expert_review", True)
@@ -450,12 +580,13 @@ def render_detailed_text_report(
   if data["size_evidence"]:
     for s in data["size_evidence"]:
       src = ", ".join(s.get("source_ids") or []) or "источник не указан"
+      org_prefix = f"организм={s['organism_id']}, " if s.get("organism_id") else ""
       lines.append(
-          f"   - Диапазон {s['range_id']} ({s['range_type']}, "
+          f"   - Диапазон {s['range_id']} ({org_prefix}{s['range_type']}, "
           f"origin={s['measurement_origin']}, источники={src}): {s['status']}"
       )
   else:
-    lines.append("   - Размерные диапазоны не оценивались.")
+    lines.append("   - Размерные свидетельства недоступны в результате движка.")
   section_num += 1
 
   lines.append(f"{section_num}. Диагностические противоречия:")
