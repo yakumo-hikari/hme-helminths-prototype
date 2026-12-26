@@ -1,10 +1,11 @@
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 
 SUPPORTED_SCHEMA_VERSIONS = {"1.3"}
 DEFAULT_ALLOWED_STATES = ("present", "absent", "unobservable", "not_detected")
+ALLOWED_TAXONOMY_LEVELS = {"genus_only", "species_candidate"}
 SCORE_WEIGHTS = {
     "characteristic": 3.0,
     "supporting": 1.5,
@@ -26,6 +27,19 @@ class KnowledgeBaseError(ValueError):
   """Ошибка структуры, версии или целостности базы знаний HME."""
 
 
+def _get_max_identification_level(
+    kb: Dict[str, Any], org_id: str, org: Optional[Dict[str, Any]] = None
+) -> str:
+  """Возвращает допустимый потолок идентификации для организма из KB."""
+  taxonomy_rules = kb.get("taxonomy_rules") or {}
+  level_map = taxonomy_rules.get("organism_identification_levels") or {}
+  if isinstance(level_map, dict) and org_id in level_map:
+    return str(level_map[org_id])
+  if isinstance(org, dict) and org.get("max_identification_level"):
+    return str(org["max_identification_level"])
+  return "species_candidate"
+
+
 def validate_kb(kb: Dict[str, Any]) -> List[str]:
   """Проверяет схему, версию, таксономические правила и ссылки в KB."""
   if not isinstance(kb, dict):
@@ -44,6 +58,11 @@ def validate_kb(kb: Dict[str, Any]) -> List[str]:
   taxonomy_rules = kb.get("taxonomy_rules") or {}
   allowed_ids = taxonomy_rules.get("allowed_organism_ids")
   target_only = bool(taxonomy_rules.get("target_organisms_only", False))
+  level_map = taxonomy_rules.get("organism_identification_levels") or {}
+  if not isinstance(level_map, dict):
+    raise KnowledgeBaseError(
+        "taxonomy_rules.organism_identification_levels должен быть объектом."
+    )
 
   source_registry = kb.get("source_registry") or {}
   diff_comps = (kb.get("differential_comparisons") or {}).get("comparators") or []
@@ -57,6 +76,7 @@ def validate_kb(kb: Dict[str, Any]) -> List[str]:
   seen_org_ids = set()
   seen_variant_ids = set()
   seen_marker_ids = set()
+  org_by_id: Dict[str, Dict[str, Any]] = {}
 
   for org in organisms:
     org_id = org.get("organism_id")
@@ -65,10 +85,17 @@ def validate_kb(kb: Dict[str, Any]) -> List[str]:
     if org_id in seen_org_ids:
       raise KnowledgeBaseError(f"Дублирующийся organism_id: '{org_id}'.")
     seen_org_ids.add(org_id)
+    org_by_id[org_id] = org
 
     if target_only and isinstance(allowed_ids, list) and org_id not in allowed_ids:
       raise KnowledgeBaseError(
           f"Организм '{org_id}' не входит в taxonomy_rules.allowed_organism_ids."
+      )
+
+    org_max_level = org.get("max_identification_level")
+    if org_max_level is not None and org_max_level not in ALLOWED_TAXONOMY_LEVELS:
+      raise KnowledgeBaseError(
+          f"Некорректный max_identification_level '{org_max_level}' у '{org_id}'."
       )
 
     for ref in org.get("references", []):
@@ -128,6 +155,23 @@ def validate_kb(kb: Dict[str, Any]) -> List[str]:
               f"Некорректные allowed_states у маркера '{m_id}'."
           )
 
+  for mapped_org_id, mapped_level in level_map.items():
+    if mapped_level not in ALLOWED_TAXONOMY_LEVELS:
+      raise KnowledgeBaseError(
+          f"Некорректный уровень идентификации '{mapped_level}' для '{mapped_org_id}'."
+      )
+    if mapped_org_id not in org_by_id:
+      warnings.append(
+          f"organism_identification_levels ссылается на отсутствующий organism_id '{mapped_org_id}'."
+      )
+    else:
+      org_level = org_by_id[mapped_org_id].get("max_identification_level")
+      if org_level is not None and org_level != mapped_level:
+        warnings.append(
+            f"Расхождение уровня идентификации для '{mapped_org_id}': "
+            f"taxonomy_rules='{mapped_level}', organism='{org_level}'."
+        )
+
   return warnings
 
 
@@ -142,6 +186,36 @@ def load_kb(path: str = "helminths_kb_v1.3.json") -> Dict[str, Any]:
     raise KnowledgeBaseError(f"Ошибка разбора JSON базы знаний: {exc}") from exc
   validate_kb(data)
   return data
+
+
+def get_identification_level(
+    kb: Dict[str, Any],
+    organism_id: str,
+) -> str:
+  """Возвращает максимально допустимый уровень идентификации организма."""
+  taxonomy_levels = (
+      kb.get("taxonomy_rules") or {}
+  ).get("organism_identification_levels") or {}
+
+  organism_level = taxonomy_levels.get(organism_id)
+
+  if organism_level is None:
+    organism = next(
+        (
+            org
+            for org in kb.get("organisms", [])
+            if org.get("organism_id") == organism_id
+        ),
+        {},
+    )
+    organism_level = organism.get("max_identification_level")
+
+  if organism_level not in ("genus_only", "species_candidate"):
+    raise KnowledgeBaseError(
+        f"Не задан допустимый уровень идентификации для {organism_id}."
+    )
+
+  return organism_level
 
 
 def get_kb_marker_catalog(kb: Dict[str, Any]) -> List[Dict[str, str]]:
@@ -355,7 +429,7 @@ def _split_supporting_markers(
     org_id: str,
     supporting_markers: List[str],
     shared_marker_orgs: Dict[str, List[str]],
-) -> tuple[List[str], List[str]]:
+) -> Tuple[List[str], List[str]]:
   """Разделяет supporting-маркеры на специфичные для организма и общие."""
   specific_supporting: List[str] = []
   shared_supporting: List[str] = []
@@ -575,6 +649,35 @@ def _select_alternative_candidates(
   return alternatives
 
 
+def _build_candidate_identification(
+    *,
+    status: str,
+    identification_status: str,
+    identification_level: str,
+    candidate: Optional[Dict[str, Any]],
+    variant_status: str,
+    reason: Optional[str],
+) -> Dict[str, Any]:
+  """Единый машинный блок статуса идентификации для отчёта и LLM payload."""
+  species_confirmed = (
+      status == "candidate_identified"
+      and identification_status == "identified"
+      and identification_level == "species_candidate"
+      and candidate is not None
+  )
+  return {
+      "status": status,
+      "identification_status": identification_status,
+      "identification_level": identification_level,
+      "species_confirmed": species_confirmed,
+      "variant_status": variant_status,
+      "organism_id": candidate["organism_id"] if candidate else None,
+      "scientific_name": candidate["scientific_name"] if candidate else None,
+      "variant_id": candidate["variant_id"] if candidate else None,
+      "reason": reason,
+  }
+
+
 def _build_llm_payload(
     *,
     status: str,
@@ -594,6 +697,14 @@ def _build_llm_payload(
       "status": status,
       "identification_status": identification_status,
       "identification_level": identification_level,
+      "candidate_identification": _build_candidate_identification(
+          status=status,
+          identification_status=identification_status,
+          identification_level=identification_level,
+          candidate=candidate,
+          variant_status=variant_status,
+          reason=None,
+      ),
       "variant_status": variant_status,
       "alternative_candidates": alternative_candidates,
       "modifications_detected": modifications_detected,
@@ -678,12 +789,21 @@ def _unified_result(
       if status == "candidate_identified"
       else leading_hypothesis
   )
+  candidate_identification = _build_candidate_identification(
+      status=status,
+      identification_status=identification_status,
+      identification_level=identification_level,
+      candidate=anchor,
+      variant_status=variant_status,
+      reason=reason,
+  )
   return {
       "status": status,
       "identification_status": identification_status,
+      "identification_level": identification_level,
+      "candidate_identification": candidate_identification,
       "label": label,
       "reason": reason,
-      "identification_level": identification_level,
       "primary_hypothesis": primary_hypothesis,
       "leading_hypothesis": leading_hypothesis,
       "morphological_hypothesis": leading_hypothesis or primary_hypothesis,
@@ -783,6 +903,8 @@ def evaluate_observation(
     base_limiting_factors.append(
         "Отсутствует откалиброванный масштаб (мкм/px): сравнение размеров отключено."
     )
+
+  org_by_id = {org["organism_id"]: org for org in kb.get("organisms", [])}
 
   marker_orgs: Dict[str, set] = {}
   for org in kb.get("organisms", []):
@@ -1101,8 +1223,8 @@ def evaluate_observation(
     )
     id_status = "uncertain" if has_support else "none"
     id_level = (
-        "genus_compatible"
-        if (has_support and top_overall["organism_id"] == "ASC_001")
+        get_identification_level(kb, top_overall["organism_id"])
+        if has_support and top_overall["organism_id"] == "ASC_001"
         else ("morphological_hypothesis" if has_support else "none")
     )
     leading = top_overall if has_support else None
@@ -1194,12 +1316,13 @@ def evaluate_observation(
         comparator_hints=hints,
     )
 
+  identification_level = get_identification_level(kb, target_org_id)
   return _unified_result(
       status="candidate_identified",
       identification_status="identified",
       label=None,
       reason=None,
-      identification_level="species_candidate",
+      identification_level=identification_level,
       primary_hypothesis=selected,
       leading_hypothesis=None,
       alternative_candidates=alternatives,
